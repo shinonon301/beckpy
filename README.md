@@ -1,2 +1,156 @@
 # beckpy
-Python Plugin for Becky! Internet Mail ver.2
+
+Python Plugin for Becky! Internet Mail Ver.2
+https://github.com/shinonon301/beckpy  
+https://github.com/shinonon301/beckpy/issues  
+
+----------------------------------------------------------------------
+## 概要
+
+beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグインです。
+一応 MIT License としていますが、いわゆるフリーソフトとして公開します。
+読み方は、「べっきーぱいそん」でも「べっくぱい」でも、好きに読んでください。
+
+## まだ開発途中の <mark>人柱版</mark> としての公開となりますのでご承知おきください
+## Becky!が突然落ちたり、フリーズしたりする可能性が十分にあります
+## そのようなときにできれば再現条件を issues に報告していただけると幸いです
+
+----------------------------------------------------------------------
+## 特徴
+
+* Under Construction...
+
+----------------------------------------------------------------------
+## インストール
+
+* [Python Releases for Windows](https://www.python.org/downloads/windows/)
+  から、**Windows Installer (32-bit)** のリンクをクリックしてインストーラを
+  ダウンロードしてください。(2026/12現在、Python 3.14.10 で開発)
+    - Pythonは必ず**32bit版**を入れてください。Becky!は32bit版アプリなので
+      揃えないと動作しません
+    - インストール時は必ず「Add Python 3.XX to PATH」にチェックを入れてください
+* Becky! を終了し、beckpy-X.XX.XX.zip を解凍したファイルを、そのまま Becky! の
+  データフォルダ(e.g. C:\Becky!\Yourname)の中の PlugIns フォルダの中に入れて
+  ください。アップデート時は beckpy.dll を更新するだけで良いです。
+    - Becky!のインストールディレクトリのPlugInsフォルダには、トラブル防止の
+      ためにインストールしないでください。(特にデフォルトの
+      C:\Program Files(x86)の下にインストールしているとき)
+  ```
+  C:\Becky!\Yourname\PlugIns\beckpy.dll
+  C:\Becky!\Yourname\PlugIns\beckpy\logger.py他
+  C:\Becky!\Yourname\PlugIns\beckpy\README.md
+  C:\Becky!\Yourname\PlugIns\beckpy\bkstartup\beckpy_sample.py
+  ```
+
+----------------------------------------------------------------------
+## 使用法
+
+* Becky! を起動したら、ツール→Python Console (beckpy) を実行してください
+    - Ctrl+P でも実行できます
+* するとコンソール画面が開きますので、そこで beckpy をインタラクティブに
+  実行できます。
+  ```
+  Becky! Internet Mail Version 2.85.01
+  Python 3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:24:58) [MSC v.1944 32 bit (Intel)]
+  Welcome to beckpy ver.0.00.01 console. Type exit() or Ctrl-Z to close.
+  >>> bka.GetVersion()
+  '2.85.01'
+  >>> bka.PLUGIN_VERSION
+  '0.00.01'
+  >>> bka.GetCurrentMail()
+  'XXXXXXXX.mb\\!!!!Inbox\\?NNNNNNNN'
+  >>> bka.GetUILanguage()    ←Becky! Ver.2.85.01の最新APIにも対応
+  'ja'
+  ```
+* 自作の Pythonスクリプトファイルは PlugIns\beckpy\myscript.py に置いて、
+  import myscript で実行してください。編集して再実行するときは、
+  importlib.reload(myscript) としてください。
+* サンプルとして選択したメールに text/calendar が含まれていたら、予定内容を
+  本文の先頭にテンポラリで追記するスクリプト beckpy_ical.py が入っています。
+  あらかじめ Windowsのコマンドプロンプトから pip install icalendar でインストール
+  しておいてください。そして、text/calendar が含まれるメール(Microsoft Teams
+  からの会議案内メール)を開いて、Python console から import beckpy_ical
+  を実行すれば動作確認できます。
+  スクリプトを編集したあとは、importlib.reload(beckpy_ical) を実行してください。
+    - また、PlugIns\beckpy\log に log_beckpy_ical.log というログファイルが
+      できていると思います。添付の beckpy/logger.py の使い方も beckpy_ical.py
+      から分かると思います。
+* もう一つサンプルとして、Becky!からのコールバックを取得するスクリプトが
+  あります。PlugIns\beckpy\bkstartup\beckpy_samply.py ですが、この bkstartup
+  に置かれたスクリプトは Becky! 起動時に必ず実行されて、そこに特定の関数
+  (BKC_Onhogehoge) が書かれたいたら、それが Becky! からのコールバックとして
+  実行されます。beckpy_samply.py はコールバックが呼ばれたことをログ
+  (PlugIns\beckpy\log\log_bkstartup.beckpy_sample.log)に書き出すだけの処理を
+  行っています。
+    - 先述した beckpy_ical.py には BKC_OnOpenMail が含まれていますので、
+      beckpy_ical.py を PlugIns\beckpy\bkstartup\ に移動して Becky! を再起動
+      すると、text/calendar が含まれるメールを開いたときに自動的に実行される
+      ようになります。
+* デバッグ用として bka.MessageBox(message, caption, cmd) が使えます。
+  Windows API の MessageBox を実行します。当然 MessageBox を閉じるまで
+  スクリプトが止まるので注意してください。
+
+
+----------------------------------------------------------------------
+## Becky! API説明
+
+* Under Construction...
+
+* Becky! Plug-In SDK を [Becky!のぺージ](https://www.rimarts.co.jp/becky-j.htm)
+  からダウンロードして、その中にある PlugInSDK-j.txt を参照してください。
+* 基本的に同じ関数名で bka. をつければ API を呼べます。
+* 文字列は基本的に str で、beckpy内部で cp932 に自動的に変換します。ただし、
+  メールソース系と文字コード変換系は bytes になっていますので、
+  自力で文字コードを扱ってください。
+* Becky! Ver.2.85.01 の最新APIに対応済みです。
+    - 最新APIの ～W(WideString系)の関数名はすべて Wなしとなります。
+      e.g. BKA_GetFolderListW() → bka.GetFolderList()
+    - GetText/SetText/GetSpecifiedHeader は最新APIが使えれば完全上位互換の
+      GetTextW/SetTextW/GetSpecifiedHeaderW が自動的に使われます。
+
+
+----------------------------------------------------------------------
+## Becky! Callback説明
+
+* Under Construction...
+
+* とりあえず beckpy_sample.py を参考にしてください
+
+
+----------------------------------------------------------------------
+## ビルド方法
+
+* Visual Studio 2022 の Community バージョンを別途インストールしてください。
+  詳細はググって調べてください。
+* githubからソース一式を取得して、VS2022 の
+  「x86 Native Tools Command Prompt for VS2022」を実行し、CMakeLists.txt
+  があるフォルダに cd して以下のようにすればビルドできます。
+  ```
+  C:\VS2022\source\beckpy> cmake -B build
+  C:\VS2022\source\beckpy> cmake --build build --config Release
+    → C:\VS2022\source\beckpy\build\Release\beckpy.dll にできる
+  ```
+* インストールするには「cmake --install build」でもできますが、スクリプト
+  ファイルも上書きされてしまう可能性があるので、初回だけにして、更新時は
+  beckpy.dll だけを手で上書きしたほうが良いと思います。
+
+
+----------------------------------------------------------------------
+## 履歴
+
+* Ver.0.00.01(2026/12/05)：人柱初版
+
+
+----------------------------------------------------------------------
+## 著作権
+
+* このプラグインは使用者の自己責任において使用してください。
+  作者はこのプラグインによって生じるいかなる損害も補償しません。
+* このプラグインの著作権は私 しののん が保有しています。
+* オリジナルアーカイブを改変しない限り、転載・再配布・フォークは自由です。
+  特に私まで確認の連絡をする必要はありません。
+
+しののん  
+https://github.com/shinonon301/beckpy  
+https://github.com/shinonon301/beckpy/issues  
+
