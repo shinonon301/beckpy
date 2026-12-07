@@ -11,9 +11,9 @@ beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグ
 一応 MIT License としていますが、いわゆるフリーソフトとして公開します。
 読み方は、「べっきーぱいそん」でも「べっくぱい」でも、好きに読んでください。
 
-## まだ開発途中の <mark>人柱版</mark> としての公開となりますのでご承知おきください
-## Becky!が突然落ちたり、フリーズしたりする可能性が十分にあります
-## そのようなときにできれば再現条件を issues に報告していただけると幸いです
+### まだ開発途中の <mark>人柱版</mark> としての公開となりますのでご承知おきください
+### Becky!が突然落ちたり、フリーズしたりする可能性が十分にあります
+### そのようなときにできれば再現条件を特定して issues に報告していただけると幸いです
 
 ----------------------------------------------------------------------
 ## 特徴
@@ -31,7 +31,7 @@ beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグ
     - インストール時は必ず「Add Python 3.XX to PATH」にチェックを入れてください
 * Becky! を終了し、beckpy-X.XX.XX.zip を解凍したファイルを、そのまま Becky! の
   データフォルダ(e.g. C:\Becky!\Yourname)の中の PlugIns フォルダの中に入れて
-  ください。アップデート時は beckpy.dll を更新するだけで良いです。
+  ください。(ご自分で改造したスクリプトを上書きしないように注意してください)
     - Becky!のインストールディレクトリのPlugInsフォルダには、トラブル防止の
       ためにインストールしないでください。(特にデフォルトの
       C:\Program Files(x86)の下にインストールしているとき)
@@ -92,6 +92,53 @@ beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグ
 
 
 ----------------------------------------------------------------------
+## Becky!ライブラリ(Becky.py)説明
+
+* Becky! Ver.2.85.01以上必須です
+* Under Construction...
+
+```python
+>>> import Becky
+>>> bk = Becky.Becky()
+>>> for mailbox in bk.mailbox:
+...   print(mailbox.id)
+...
+XXXXXXXX.mb\
+XXXXXXXX.mb\
+XXXXXXXX.mb\
+>>> for folder in bk.mailbox[0].folder:
+...   print(folder.name)
+...
+受信箱
+送信箱
+  :
+>>> fol = bk.mailbox[0].folder[10]
+>>> fol
+Becky.Folder(id='XXXXXXXX.mb\\hogehoge', name='hogehoge', type='normal', level=2, count=100, unread=0)
+>>> for mail in fol:
+...   print(mail.subject)
+...
+こんにちは
+Re: こんにちは
+Re: Re: こんにちは
+    :
+>>> bk.curfolder
+Becky.Folder(id='XXXXXXXX.mb\\hogehoge', name='hogehoge', type='normal', level=2, count=100, unread=0)
+>>> mail = bk.curfolder.mail[0]
+>>> mail
+Becky.Mail(id='XXXXXXXX.mb\\hogehoge\\?nnnnnnnn', status=mmmm, …)
+>>> mail.subject
+こんにちは
+>>> msg = mail.email
+>>> msg
+<email.message.EmailMessage object at 0xXXXXXXXX>
+>>> msg["X-Test"] = "hogehoge"
+>>> mail.write(msg)
+>>> bka.GetHeader(mail.id)
+'Return-Path: ～～～\r\nX-Test: hogehoge\r\n\r\n'
+```
+
+----------------------------------------------------------------------
 ## Becky! API説明
 
 * Under Construction...
@@ -138,7 +185,12 @@ beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグ
 ----------------------------------------------------------------------
 ## 履歴
 
-* Ver.0.00.01(2026/12/05)：人柱初版
+* Ver.0.00.01(2026/12/05)
+    - 人柱初版
+* Ver.0.01.00(2026/12/07)
+    - Pythonスレッド整理他安定化
+    - Becky便利ライブラリ(Becky.py、要Becky!2.85.01)添付
+    - beckpy_icalをBecky.pyを使うバージョンも併記
 
 
 ----------------------------------------------------------------------
@@ -147,7 +199,8 @@ beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグ
 * このプラグインは使用者の自己責任において使用してください。
   作者はこのプラグインによって生じるいかなる損害も補償しません。
 * このプラグインの著作権は私 しののん が保有しています。
-* オリジナルアーカイブを改変しない限り、転載・再配布・フォークは自由です。
+* オリジナルアーカイブを改変しない限り、転載・再配布は自由です。
+  フォークも自由に行っていただいて構いません。
   特に私まで確認の連絡をする必要はありません。
 
 しののん  

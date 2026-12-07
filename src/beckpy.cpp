@@ -115,7 +115,7 @@ static PyObject* py_getversion(PyObject* self, PyObject* Py_UNUSED(ignored)) {
 		result = bka.GetVersion();
 		Py_END_ALLOW_THREADS
 		if (result) {
-			res = PyUnicode_Decode(result, strlen(result), "cp932", "ignore");
+			res = PyUnicode_Decode(result ? result : "", result ? strlen(result) : 0, "cp932", "ignore");
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -132,7 +132,7 @@ static PyObject* py_getdatafolder(PyObject* self, PyObject* Py_UNUSED(ignored)) 
 		result = bka.GetDataFolder();
 		Py_END_ALLOW_THREADS
 		if (result) {
-			res = PyUnicode_Decode(result, strlen(result), "cp932", "ignore");
+			res = PyUnicode_Decode(result ? result : "", result ? strlen(result) : 0, "cp932", "ignore");
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -187,7 +187,7 @@ static PyObject* py_gettempfolder(PyObject* self, PyObject* Py_UNUSED(ignored)) 
 		result = bka.GetTempFolder();
 		Py_END_ALLOW_THREADS
 		if (result) {
-			res = PyUnicode_Decode(result, strlen(result), "cp932", "ignore");
+			res = PyUnicode_Decode(result ? result : "", result ? strlen(result) : 0, "cp932", "ignore");
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -205,7 +205,7 @@ static PyObject* py_gettempfilename(PyObject* self, PyObject* args) {
 			Py_BEGIN_ALLOW_THREADS
 			result = bka.GetTempFileName(type);
 			Py_END_ALLOW_THREADS
-			res = PyUnicode_Decode(result, strlen(result), "cp932", "ignore");
+			res = PyUnicode_Decode(result ? result : "", result ? strlen(result) : 0, "cp932", "ignore");
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -260,7 +260,7 @@ static PyObject* py_getcurrentmailbox(PyObject* self, PyObject* Py_UNUSED(ignore
 		result = bka.GetCurrentMailBox();
 		Py_END_ALLOW_THREADS
 		if (result) {
-			res = PyUnicode_Decode(result, strlen(result), "cp932", "ignore");
+			res = PyUnicode_Decode(result ? result : "", result ? strlen(result) : 0, "cp932", "ignore");
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -296,7 +296,7 @@ static PyObject* py_getcurrentfolder(PyObject* self, PyObject* Py_UNUSED(ignored
 		result = bka.GetCurrentFolder();
 		Py_END_ALLOW_THREADS
 		if (result) {
-			res = PyUnicode_Decode(result, strlen(result), "cp932", "ignore");
+			res = PyUnicode_Decode(result ? result : "", result ? strlen(result) : 0, "cp932", "ignore");
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -335,7 +335,7 @@ static PyObject* py_getfolderdisplayname(PyObject* self, PyObject* args) {
 			result = bka.GetFolderDisplayName(sjis);
 			if (sjis) bka.Free(sjis);
 			Py_END_ALLOW_THREADS
-			res = PyUnicode_Decode(result, strlen(result), "cp932", "ignore");
+			res = PyUnicode_Decode(result ? result : "", result ? strlen(result) : 0, "cp932", "ignore");
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -352,7 +352,7 @@ static PyObject* py_getcurrentmail(PyObject* self, PyObject* Py_UNUSED(ignored))
 		result = bka.GetCurrentMail();
 		Py_END_ALLOW_THREADS
 		if (result) {
-			res = PyUnicode_Decode(result, strlen(result), "cp932", "ignore");
+			res = PyUnicode_Decode(result ? result : "", result ? strlen(result) : 0, "cp932", "ignore");
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -390,7 +390,7 @@ static PyObject* py_getnextmail(PyObject* self, PyObject* args) {
 			Py_BEGIN_ALLOW_THREADS
 			n = bka.GetNextMail(n, szMailID, sizeof(szMailID), selected);
 			Py_END_ALLOW_THREADS
-			PyObject* py_str = PyUnicode_Decode(szMailID, strlen(szMailID), "cp932", "ignore");
+			PyObject* py_str = PyUnicode_Decode(szMailID ? szMailID : "", szMailID ? strlen(szMailID) : 0, "cp932", "ignore");
 			res = Py_BuildValue("(iN)", n, py_str);
 		}
 		ReleaseMutex(bkamutex);
@@ -593,10 +593,10 @@ static PyObject* py_getcharset(PyObject* self, PyObject* args) {
 			int codepage;
 			Py_BEGIN_ALLOW_THREADS
 			char* sjis = bka.UTF_8(mailid, FALSE);
-			codepage = bka.GetCharSet(sjis, charset, sizeof(charset));
+			codepage = bka.GetCharSet(strlen(sjis) ? sjis : NULL, charset, sizeof(charset));
 			if (sjis) bka.Free(sjis);
 			Py_END_ALLOW_THREADS
-			PyObject* py_str = PyUnicode_Decode(charset, strlen(charset), "cp932", "ignore");
+			PyObject* py_str = PyUnicode_Decode(charset ? charset : "", charset ? strlen(charset) : 0, "cp932", "ignore");
 			res = Py_BuildValue("(iN)", codepage, py_str);
 		}
 		ReleaseMutex(bkamutex);
@@ -614,11 +614,13 @@ static PyObject* py_getsource(PyObject* self, PyObject* args) {
 			char* result;
 			Py_BEGIN_ALLOW_THREADS
 			char* sjis = bka.UTF_8(mailid, FALSE);
-			result = bka.GetSource(sjis);
+			result = bka.GetSource(strlen(sjis) ? sjis : NULL);
 			if (sjis) bka.Free(sjis);
 			Py_END_ALLOW_THREADS
 			res = PyBytes_FromStringAndSize(result, strlen(result));
+			Py_BEGIN_ALLOW_THREADS
 			bka.Free(result);
+			Py_END_ALLOW_THREADS
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -635,7 +637,7 @@ static PyObject* py_setsource(PyObject* self, PyObject* args) {
 		if (PyArg_ParseTuple(args, "sy", &mailid, &source)) {
 			Py_BEGIN_ALLOW_THREADS
 			char* sjis = bka.UTF_8(mailid, FALSE);
-			bka.SetSource(sjis, source);
+			bka.SetSource(strlen(sjis) ? sjis : NULL, source);
 			if (sjis) bka.Free(sjis);
 			Py_END_ALLOW_THREADS
 			res = Py_NewRef(Py_None);
@@ -659,7 +661,7 @@ static PyObject* py_getsize(PyObject* self, PyObject* args) {
 			unsigned long result;
 			Py_BEGIN_ALLOW_THREADS
 			char* sjis = bka.UTF_8(mailid, FALSE);
-			result = bka.GetSize(sjis);
+			result = bka.GetSize(strlen(sjis) ? sjis : NULL);
 			if (sjis) bka.Free(sjis);
 			Py_END_ALLOW_THREADS
 			res = PyLong_FromUnsignedLong(result);
@@ -678,12 +680,14 @@ static PyObject* py_getheader(PyObject* self, PyObject* args) {
 		if (PyArg_ParseTuple(args, "s", &mailid)) {
 			char* result;
 			Py_BEGIN_ALLOW_THREADS
-			char* sjis = bka.UTF_8(mailid ? mailid : "", FALSE);
-			result = bka.GetHeader(sjis ? sjis : "");
+			char* sjis = bka.UTF_8(mailid, FALSE);
+			result = bka.GetHeader(strlen(sjis) ? sjis : NULL);
 			if (sjis) bka.Free(sjis);
 			Py_END_ALLOW_THREADS
 			res = PyUnicode_Decode(result ? result : "", result ? strlen(result) : 0, "cp932", "ignore");
+			Py_BEGIN_ALLOW_THREADS
 			bka.Free(result);
+			Py_END_ALLOW_THREADS
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -704,7 +708,7 @@ static PyObject* py_getspecifiedheader(PyObject* self, PyObject* args) {
 				bka.GetSpecifiedHeader(sjis, data, sizeof(data));
 				if (sjis) bka.Free(sjis);
 				Py_END_ALLOW_THREADS
-				res = PyUnicode_Decode(data, strlen(data), "cp932", "ignore");
+				res = PyUnicode_Decode(data ? data : "", strlen(data), "cp932", "ignore");
 			}
 		} else {
 			const char* header;
@@ -731,9 +735,13 @@ static PyObject* py_setspecifiedheader(PyObject* self, PyObject* args) {
 		const char* header;
 		PyObject* data;
 		if (PyArg_ParseTuple(args, "sO", &header, &data)) {
-			char* sjis = bka.UTF_8(header, FALSE);
+			char* sjis;
 			char charset[LENCHARSET];
-			int codepage = bka.GetCharSet(bka.GetCurrentMail(), charset, sizeof(charset));
+			int codepage;
+			Py_BEGIN_ALLOW_THREADS
+			sjis = bka.UTF_8(header, FALSE);
+			codepage = bka.GetCharSet(bka.GetCurrentMail(), charset, sizeof(charset));
+			Py_END_ALLOW_THREADS
 			PyObject* py_data = PyUnicode_EncodeCodePage(codepage, data, "ignore");
 			if (py_data) {
 				char* encdata = PyBytes_AsString(py_data);
@@ -764,9 +772,11 @@ static PyObject* py_gettext(PyObject* self, PyObject* Py_UNUSED(ignored)) {
 			body = bka.GetText(mime, sizeof(mime));
 			codepage = bka.GetCharSet(bka.GetCurrentMail(), charset, sizeof(charset));
 			Py_END_ALLOW_THREADS
-			PyObject* py_mime = PyUnicode_DecodeCodePageStateful(codepage, mime, strlen(mime), "ignore", NULL);
-			PyObject* py_body = PyUnicode_DecodeCodePageStateful(codepage, body, strlen(body), "ignore", NULL);
+			PyObject* py_mime = PyUnicode_DecodeCodePageStateful(codepage, mime ? mime : "", mime ? strlen(mime) : 0, "ignore", NULL);
+			PyObject* py_body = PyUnicode_DecodeCodePageStateful(codepage, body ? body : "", body ? strlen(body) : 0, "ignore", NULL);
+			Py_BEGIN_ALLOW_THREADS
 			bka.Free(body);
+			Py_END_ALLOW_THREADS
 			res = Py_BuildValue("(NN)", py_body, py_mime);
 		} else {
 			char mime[LENCHARSET];
@@ -777,9 +787,11 @@ static PyObject* py_gettext(PyObject* self, PyObject* Py_UNUSED(ignored)) {
 			body = bka.GetTextW(mime, sizeof(mime));
 			codepage = bka.GetCharSet(bka.GetCurrentMail(), charset, sizeof(charset));
 			Py_END_ALLOW_THREADS
-			PyObject* py_mime = PyUnicode_DecodeCodePageStateful(codepage, mime, strlen(mime), "ignore", NULL);
+			PyObject* py_mime = PyUnicode_DecodeCodePageStateful(codepage, mime ? mime : "", mime ? strlen(mime) : 0, "ignore", NULL);
 			PyObject* py_body = PyUnicode_FromWideChar(body ? body : L"", -1);
+			Py_BEGIN_ALLOW_THREADS
 			bka.Free(body);
+			Py_END_ALLOW_THREADS
 			res = Py_BuildValue("(NN)", py_body, py_mime);
 		}
 		ReleaseMutex(bkamutex);
@@ -797,7 +809,10 @@ static PyObject* py_settext(PyObject* self, PyObject* args) {
 			PyObject* body;
 			if (PyArg_ParseTuple(args, "iO", &ntype, &body)) {
 				char charset[LENCHARSET];
-				int codepage = bka.GetCharSet(bka.GetCurrentMail(), charset, sizeof(charset));
+				int codepage;
+				Py_BEGIN_ALLOW_THREADS
+				codepage = bka.GetCharSet(bka.GetCurrentMail(), charset, sizeof(charset));
+				Py_END_ALLOW_THREADS
 				PyObject* py_body = PyUnicode_EncodeCodePage(codepage, body, "ignore");
 				if (py_body) {
 					char* encbody = PyBytes_AsString(py_body);
@@ -860,7 +875,7 @@ static PyObject* py_compgetcharset(PyObject* self, PyObject* args) {
 			Py_BEGIN_ALLOW_THREADS
 			codepage = bka.CompGetCharSet(hwnd, charset, sizeof(charset));
 			Py_END_ALLOW_THREADS
-			PyObject* py_str = PyUnicode_Decode(charset, strlen(charset), "cp932", "ignore");
+			PyObject* py_str = PyUnicode_Decode(charset ? charset : "", charset ? strlen(charset) : 0, "cp932", "ignore");
 			res = Py_BuildValue("(iN)", codepage, py_str);
 		}
 		ReleaseMutex(bkamutex);
@@ -880,7 +895,9 @@ static PyObject* py_compgetsource(PyObject* self, PyObject* args) {
 			result = bka.CompGetSource(hwnd);
 			Py_END_ALLOW_THREADS
 			res = PyBytes_FromStringAndSize(result, strlen(result));
+			Py_BEGIN_ALLOW_THREADS
 			bka.Free(result);
+			Py_END_ALLOW_THREADS
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -917,7 +934,9 @@ static PyObject* py_compgetheader(PyObject* self, PyObject* args) {
 			result = bka.CompGetHeader(hwnd);
 			Py_END_ALLOW_THREADS
 			res = PyBytes_FromStringAndSize(result, strlen(result));
+			Py_BEGIN_ALLOW_THREADS
 			bka.Free(result);
+			Py_END_ALLOW_THREADS
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -938,7 +957,7 @@ static PyObject* py_compgetspecifiedheader(PyObject* self, PyObject* args) {
 			bka.CompGetSpecifiedHeader(hwnd, sjis, data, sizeof(data));
 			if (sjis) bka.Free(sjis);
 			Py_END_ALLOW_THREADS
-			res = PyUnicode_Decode(data, strlen(data), "cp932", "ignore");
+			res = PyUnicode_Decode(data ? data : "", data ? strlen(data) : 0, "cp932", "ignore");
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -954,9 +973,13 @@ static PyObject* py_compsetspecifiedheader(PyObject* self, PyObject* args) {
 		const char* header;
 		PyObject* data;
 		if (PyArg_ParseTuple(args, "ksO", &hwnd, &header, &data)) {
-			char* sjis = bka.UTF_8(header, FALSE);
+			char* sjis;
 			char charset[LENCHARSET];
-			int codepage = bka.CompGetCharSet(hwnd, charset, sizeof(charset));
+			int codepage;
+			Py_BEGIN_ALLOW_THREADS
+			sjis = bka.UTF_8(header, FALSE);
+			codepage = bka.CompGetCharSet(hwnd, charset, sizeof(charset));
+			Py_END_ALLOW_THREADS
 			PyObject* py_data = PyUnicode_EncodeCodePage(codepage, data, "ignore");
 			if (py_data) {
 				char* encdata = PyBytes_AsString(py_data);
@@ -988,9 +1011,11 @@ static PyObject* py_compgettext(PyObject* self, PyObject* args) {
 			body = bka.CompGetText(hwnd, mime, sizeof(mime));
 			codepage = bka.CompGetCharSet(hwnd, charset, sizeof(charset));
 			Py_END_ALLOW_THREADS
-			PyObject* py_mime = PyUnicode_DecodeCodePageStateful(codepage, mime, strlen(mime), "ignore", NULL);
-			PyObject* py_body = PyUnicode_DecodeCodePageStateful(codepage, body, strlen(body), "ignore", NULL);
+			PyObject* py_mime = PyUnicode_DecodeCodePageStateful(codepage, mime ? mime : "", mime ? strlen(mime) : 0, "ignore", NULL);
+			PyObject* py_body = PyUnicode_DecodeCodePageStateful(codepage, body ? body : "", body ? strlen(body) : 0, "ignore", NULL);
+			Py_BEGIN_ALLOW_THREADS
 			bka.Free(body);
+			Py_END_ALLOW_THREADS
 			res = Py_BuildValue("(NN)", py_body, py_mime);
 		}
 		ReleaseMutex(bkamutex);
@@ -1008,7 +1033,10 @@ static PyObject* py_compsettext(PyObject* self, PyObject* args) {
 		PyObject* body;
 		if (PyArg_ParseTuple(args, "kiO", &hwnd, &ntype, &body)) {
 			char charset[LENCHARSET];
-			int codepage = bka.CompGetCharSet(hwnd, charset, sizeof(charset));
+			int codepage;
+			Py_BEGIN_ALLOW_THREADS
+			codepage = bka.CompGetCharSet(hwnd, charset, sizeof(charset));
+			Py_END_ALLOW_THREADS
 			PyObject* py_body = PyUnicode_EncodeCodePage(codepage, body, "ignore");
 			if (py_body) {
 				char* encbody = PyBytes_AsString(py_body);
@@ -1058,7 +1086,9 @@ static PyObject* py_iso2022jp(PyObject* self, PyObject* args) {
 			dst = bka.ISO_2022_JP(src, benc);
 			Py_END_ALLOW_THREADS
 			res = PyBytes_FromStringAndSize(dst, strlen(dst));
+			Py_BEGIN_ALLOW_THREADS
 			bka.Free(dst);
+			Py_END_ALLOW_THREADS
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -1078,7 +1108,9 @@ static PyObject* py_iso2022kr(PyObject* self, PyObject* args) {
 			dst = bka.ISO_2022_KR(src, benc);
 			Py_END_ALLOW_THREADS
 			res = PyBytes_FromStringAndSize(dst, strlen(dst));
+			Py_BEGIN_ALLOW_THREADS
 			bka.Free(dst);
+			Py_END_ALLOW_THREADS
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -1098,7 +1130,9 @@ static PyObject* py_hzgb2312(PyObject* self, PyObject* args) {
 			dst = bka.HZ_GB2312(src, benc);
 			Py_END_ALLOW_THREADS
 			res = PyBytes_FromStringAndSize(dst, strlen(dst));
+			Py_BEGIN_ALLOW_THREADS
 			bka.Free(dst);
+			Py_END_ALLOW_THREADS
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -1118,7 +1152,9 @@ static PyObject* py_iso88592(PyObject* self, PyObject* args) {
 			dst = bka.ISO_8859_2(src, benc);
 			Py_END_ALLOW_THREADS
 			res = PyBytes_FromStringAndSize(dst, strlen(dst));
+			Py_BEGIN_ALLOW_THREADS
 			bka.Free(dst);
+			Py_END_ALLOW_THREADS
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -1138,7 +1174,9 @@ static PyObject* py_eucjp(PyObject* self, PyObject* args) {
 			dst = bka.EUC_JP(src, benc);
 			Py_END_ALLOW_THREADS
 			res = PyBytes_FromStringAndSize(dst, strlen(dst));
+			Py_BEGIN_ALLOW_THREADS
 			bka.Free(dst);
+			Py_END_ALLOW_THREADS
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -1158,7 +1196,9 @@ static PyObject* py_utf7(PyObject* self, PyObject* args) {
 			dst = bka.UTF_7(src, benc);
 			Py_END_ALLOW_THREADS
 			res = PyBytes_FromStringAndSize(dst, strlen(dst));
+			Py_BEGIN_ALLOW_THREADS
 			bka.Free(dst);
+			Py_END_ALLOW_THREADS
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -1178,7 +1218,9 @@ static PyObject* py_utf8(PyObject* self, PyObject* args) {
 			dst = bka.UTF_8(src, benc);
 			Py_END_ALLOW_THREADS
 			res = PyBytes_FromStringAndSize(dst, strlen(dst));
+			Py_BEGIN_ALLOW_THREADS
 			bka.Free(dst);
+			Py_END_ALLOW_THREADS
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -1249,17 +1291,21 @@ static PyObject* py_mimeheader(PyObject* self, PyObject* args) {
 				out = bka.MIMEHeader(str, sjischarset, 0, benc);
 				bka.Free(sjischarset);
 				Py_END_ALLOW_THREADS
-				res = PyUnicode_Decode(out, strlen(out), "cp932", "ignore");
+				res = PyUnicode_Decode(out ? out : "", out ? strlen(out) : 0, "cp932", "ignore");
+				Py_BEGIN_ALLOW_THREADS
 				bka.Free(out);
+				Py_END_ALLOW_THREADS
 			} else {
 				char sjischarset[LENCHARSET];
 				char* out;
 				Py_BEGIN_ALLOW_THREADS
 				out = bka.MIMEHeader(str, sjischarset, sizeof(sjischarset), benc);
 				Py_END_ALLOW_THREADS
-				PyObject* py_out = PyUnicode_Decode(out, strlen(out), "cp932", "ignore");
-				PyObject* py_charset = PyUnicode_Decode(sjischarset, strlen(sjischarset), "cp932", "ignore");
+				PyObject* py_out = PyUnicode_Decode(out ? out : "", out ? strlen(out) : 0, "cp932", "ignore");
+				PyObject* py_charset = PyUnicode_Decode(sjischarset ? sjischarset : "", sjischarset ? strlen(sjischarset) : 0, "cp932", "ignore");
+				Py_BEGIN_ALLOW_THREADS
 				bka.Free(out);
+				Py_END_ALLOW_THREADS
 				res = Py_BuildValue("(NN)", py_out, py_charset);
 			}
 		}
@@ -1281,8 +1327,10 @@ static PyObject* py_serializercpts(PyObject* self, PyObject* args) {
 			result = bka.SerializeRcpts(sjis);
 			if (sjis) bka.Free(sjis);
 			Py_END_ALLOW_THREADS
-			res = PyUnicode_Decode(result, strlen(result), "cp932", "ignore");
+			res = PyUnicode_Decode(result ? result : "", result ? strlen(result) : 0, "cp932", "ignore");
+			Py_BEGIN_ALLOW_THREADS
 			if (result) bka.Free(result);
+			Py_END_ALLOW_THREADS
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -1303,7 +1351,7 @@ static PyObject* py_getuilanguage(PyObject* self, PyObject* Py_UNUSED(ignored)) 
 		result = bka.GetUILanguage();
 		Py_END_ALLOW_THREADS
 		if (result) {
-			res = PyUnicode_Decode(result, strlen(result), "cp932", "ignore");
+			res = PyUnicode_Decode(result ? result : "", result ? strlen(result) : 0, "cp932", "ignore");
 		}
 		ReleaseMutex(bkamutex);
 	} else {
@@ -1346,7 +1394,7 @@ static PyObject* py_getfolderlist(PyObject* self, PyObject* args) {
 			LPWSTR result;
 			Py_BEGIN_ALLOW_THREADS
 			char* sjis = bka.UTF_8(mailbox, FALSE);
-			result = bka.GetFolderListW(sjis);
+			result = bka.GetFolderListW(strlen(sjis) ? sjis : NULL);
 			if (sjis) bka.Free(sjis);
 			Py_END_ALLOW_THREADS
 			res = PyUnicode_FromWideChar(result ? result : L"", -1);
@@ -1445,8 +1493,10 @@ static PyObject* py_getselectedmails(PyObject* self, PyObject* Py_UNUSED(ignored
 		Py_BEGIN_ALLOW_THREADS
 		result = bka.GetSelectedMails();
 		Py_END_ALLOW_THREADS
-		res = PyUnicode_Decode(result, strlen(result), "cp932", "ignore");
+		res = PyUnicode_Decode(result ? result : "", result ? strlen(result) : 0, "cp932", "ignore");
+		Py_BEGIN_ALLOW_THREADS
 		bka.Free(result);
+		Py_END_ALLOW_THREADS
 		ReleaseMutex(bkamutex);
 	} else {
 		BKAMUTEXERR;
@@ -2212,7 +2262,7 @@ int WINAPI BKC_OnOpenFolder(LPCTSTR lpFolderID)
 		if (StartupModule[i]) {
 			PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnOpenFolder");
 			if (pFunc && PyCallable_Check(pFunc)) {
-				PyObject *pArgs = PyTuple_Pack(1, PyUnicode_Decode(lpFolderID, strlen(lpFolderID), "cp932", "ignore"));
+				PyObject *pArgs = PyTuple_Pack(1, PyUnicode_Decode(lpFolderID ? lpFolderID : "", lpFolderID ? strlen(lpFolderID) : 0, "cp932", "ignore"));
 				PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
 				Py_DECREF(pArgs);
 				if(pValue) {
@@ -2242,7 +2292,7 @@ int WINAPI BKC_OnOpenMail(LPCTSTR lpMailID)
 		if (StartupModule[i]) {
 			PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnOpenMail");
 			if (pFunc && PyCallable_Check(pFunc)) {
-				PyObject *pArgs = PyTuple_Pack(1, PyUnicode_Decode(lpMailID, strlen(lpMailID), "cp932", "ignore"));
+				PyObject *pArgs = PyTuple_Pack(1, PyUnicode_Decode(lpMailID ? lpMailID : "", lpMailID ? strlen(lpMailID) : 0, "cp932", "ignore"));
 				PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
 				Py_DECREF(pArgs);
 				if(pValue) {
@@ -2418,7 +2468,7 @@ int WINAPI BKC_OnRetrieve(LPCTSTR lpMessage/* Message source*/, LPCTSTR lpMailID
 			if (pFunc && PyCallable_Check(pFunc)) {
 				PyObject *pArgs = PyTuple_Pack(2,
 					PyBytes_FromStringAndSize(lpMessage, strlen(lpMessage)),
-					PyUnicode_Decode(lpMailID, strlen(lpMailID), "cp932", "ignore"));
+					PyUnicode_Decode(lpMailID ? lpMailID : "", lpMailID ? strlen(lpMailID) : 0, "cp932", "ignore"));
 				PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
 				Py_DECREF(pArgs);
 				if(pValue) {
@@ -2578,8 +2628,8 @@ int WINAPI BKC_OnDragDrop(LPCSTR lpTgt, LPCSTR lpSrc, int nCount, int dropEffect
 			PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnDragDrop");
 			if (pFunc && PyCallable_Check(pFunc)) {
 				PyObject *pArgs = PyTuple_Pack(4,
-					PyUnicode_Decode(lpTgt, strlen(lpTgt), "cp932", "ignore"),
-					PyUnicode_Decode(lpSrc, strlen(lpSrc), "cp932", "ignore"),
+					PyUnicode_Decode(lpTgt ? lpTgt : "", lpTgt ? strlen(lpTgt) : 0, "cp932", "ignore"),
+					PyUnicode_Decode(lpSrc ? lpSrc : "", lpSrc ? strlen(lpSrc) : 0, "cp932", "ignore"),
 					PyLong_FromLong(nCount),
 					PyLong_FromLong(dropEffect));
 				PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
@@ -2666,7 +2716,7 @@ int WINAPI BKC_OnBeforeFilter2(LPCSTR lpMessage, LPCSTR lpMailBox, int* lpnActio
 			if (pFunc && PyCallable_Check(pFunc)) {
 				PyObject *pArgs = PyTuple_Pack(2,
 					PyBytes_FromStringAndSize(lpMessage, strlen(lpMessage)),
-					PyUnicode_Decode(lpMailBox, strlen(lpMailBox), "cp932", "ignore"));
+					PyUnicode_Decode(lpMailBox ? lpMailBox : "", lpMailBox ? strlen(lpMailBox) : 0, "cp932", "ignore"));
 				PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
 				Py_DECREF(pArgs);
 				if(pValue) {

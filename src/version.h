@@ -1,10 +1,14 @@
 // becky バージョン定義
 //   cmakeで読み取るので最新バージョンは先に書くこと
 
-// 人柱リリース
-#define BECKPY_VERSION "0.00.01"
+// Pythonスレッド整理他安定化
+// Becky便利ライブラリ(Becky.py、要Becky!2.85.01)添付
+// beckpy_icalをBecky.pyを使うバージョンも併記
+#define BECKPY_VERSION "0.01.00"
 
 #if 0
+// 人柱リリース
+#define BECKPY_VERSION "0.00.01"
 // 開発初版
 #define BECKPY_VERSION "0.00.00"
 #endif
