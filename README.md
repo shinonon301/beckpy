@@ -11,14 +11,17 @@ beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグ
 一応 MIT License としていますが、いわゆるフリーソフトとして公開します。
 読み方は、「べっきーぱいそん」でも「べっくぱい」でも、好きに読んでください。
 
-### まだ開発途中の <mark>人柱版</mark> としての公開となりますのでご承知おきください
-### Becky!が突然落ちたり、フリーズしたりする可能性が十分にあります
-### そのようなときにできれば再現条件を特定して issues に報告していただけると幸いです
+### ドキュメント整備中！！！
 
 ----------------------------------------------------------------------
 ## 特徴
 
-* Under Construction...
+* Pythonを使い、Becky!のプラグインAPIをインタラクティブに操作できます
+* beckpy専用ライブラリBeckyを使用すると、もっと簡単に扱えるようになります
+* Beckyライブラリではメールを [email](https://docs.python.org/ja/3.14/library/email.html)
+  で扱えるので、高度なメール操作が簡単に実現できます
+* Becky! Ver.2.85.01の最新APIに対応(Beckyライブラリは最新API専用)
+* etc...
 
 ----------------------------------------------------------------------
 ## インストール
@@ -29,12 +32,13 @@ beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグ
     - Pythonは必ず**32bit版**を入れてください。Becky!は32bit版アプリなので
       揃えないと動作しません
     - インストール時は必ず「Add Python 3.XX to PATH」にチェックを入れてください
+    - 64bit版 Pythonと共存も可能です(ライブラリ等は当然別になります)
 * Becky! を終了し、beckpy-X.XX.XX.zip を解凍したファイルを、そのまま Becky! の
   データフォルダ(e.g. C:\Becky!\Yourname)の中の PlugIns フォルダの中に入れて
   ください。(ご自分で改造したスクリプトを上書きしないように注意してください)
     - Becky!のインストールディレクトリのPlugInsフォルダには、トラブル防止の
       ためにインストールしないでください。(特にデフォルトの
-      C:\Program Files(x86)の下にインストールしているとき)
+      C:\Program Files(x86)配下にインストールしているとき)
   ```
   C:\Becky!\Yourname\PlugIns\beckpy.dll
   C:\Becky!\Yourname\PlugIns\beckpy\logger.py他
@@ -45,8 +49,8 @@ beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグ
 ----------------------------------------------------------------------
 ## 使用法
 
-* Becky! を起動したら、ツール→Python Console (beckpy) を実行してください
-    - Ctrl+P でも実行できます
+* Becky! を起動したら、ツール→beckpy→「コンソールウィンドウを開く」を実行してください
+    - Ctrl+P でも実行できます(beckpy.iniで変更可)
 * するとコンソール画面が開きますので、そこで beckpy をインタラクティブに
   実行できます。
   ```
@@ -65,12 +69,12 @@ beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグ
 * 自作の Pythonスクリプトファイルは PlugIns\beckpy\myscript.py に置いて、
   import myscript で実行してください。編集して再実行するときは、
   importlib.reload(myscript) としてください。
-* サンプルとして選択したメールに text/calendar が含まれていたら、予定内容を
-  本文の先頭にテンポラリで追記するスクリプト beckpy_ical.py が入っています。
-  あらかじめ Windowsのコマンドプロンプトから pip install icalendar でインストール
-  しておいてください。そして、text/calendar が含まれるメール(Microsoft Teams
-  からの会議案内メール)を開いて、Python console から import beckpy_ical
-  を実行すれば動作確認できます。
+* サンプルとして beckpy_ical.py という、現在選択したメールに text/calendar が
+  含まれていたら、予定内容を本文の先頭にテンポラリで追記するスクリプトが入っています。
+  あらかじめ Windowsのコマンドプロンプトから pip install icalendar で icalendar
+  ライブラリをインストールしておいてください。そして、text/calendar
+  が含まれるメール(e.g. Microsoft Teams からの会議案内メール)を開いて、
+  コンソールウィンドウから import beckpy_ical を実行すれば動作確認できます。
   スクリプトを編集したあとは、importlib.reload(beckpy_ical) を実行してください。
     - また、PlugIns\beckpy\log に log_beckpy_ical.log というログファイルが
       できていると思います。添付の beckpy/logger.py の使い方も beckpy_ical.py
@@ -86,13 +90,19 @@ beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグ
       beckpy_ical.py を PlugIns\beckpy\bkstartup\ に移動して Becky! を再起動
       すると、text/calendar が含まれるメールを開いたときに自動的に実行される
       ようになります。
+* Becky! のツール→beckpy→「Startupスクリプトを再読み込み」を実行すると、
+  PlugIns\beckpy\bkstartup\ に置いたスクリプトを再読み込みします
+    - Shift+Ctrl+P でも実行できます(beckpy.iniで変更可)
+    - BKC_OnExitが実行されたあと、再読み込みしたBKC_OnStartが実行されます
+    - ただし、Becky!自体を再起動しないと BKC_OnMenuInit(bka.BKC_MENU_MAIN,…)
+      などは実行されません
 * デバッグ用として bka.MessageBox(message, caption, cmd) が使えます。
   Windows API の MessageBox を実行します。当然 MessageBox を閉じるまで
   スクリプトが止まるので注意してください。
 
 
 ----------------------------------------------------------------------
-## Becky!ライブラリ(Becky.py)説明
+## 専用ライブラリ(Becky.py)説明
 
 * Becky! Ver.2.85.01以上必須です
 * Under Construction...
@@ -146,14 +156,17 @@ Becky.Mail(id='XXXXXXXX.mb\\hogehoge\\?nnnnnnnn', status=mmmm, …)
 * Becky! Plug-In SDK を [Becky!のぺージ](https://www.rimarts.co.jp/becky-j.htm)
   からダウンロードして、その中にある PlugInSDK-j.txt を参照してください。
 * 基本的に同じ関数名で bka. をつければ API を呼べます。
+    - BKA_GetCurrentMail() → bka.GetCurrentMail()
 * 文字列は基本的に str で、beckpy内部で cp932 に自動的に変換します。ただし、
   メールソース系と文字コード変換系は bytes になっていますので、
-  自力で文字コードを扱ってください。
+  自力で文字コードを扱ってください。(Beckyライブラリを使えばそれらを使うことは
+  基本的にないはずです)
 * Becky! Ver.2.85.01 の最新APIに対応済みです。
     - 最新APIの ～W(WideString系)の関数名はすべて Wなしとなります。
       e.g. BKA_GetFolderListW() → bka.GetFolderList()
     - GetText/SetText/GetSpecifiedHeader は最新APIが使えれば完全上位互換の
       GetTextW/SetTextW/GetSpecifiedHeaderW が自動的に使われます。
+* 既知の問題: CompSetSourceを実行すると落ちます
 
 
 ----------------------------------------------------------------------
@@ -162,6 +175,7 @@ Becky.Mail(id='XXXXXXXX.mb\\hogehoge\\?nnnnnnnn', status=mmmm, …)
 * Under Construction...
 
 * とりあえず beckpy_sample.py を参考にしてください
+* Becky!のメインメニュー→ツール→beckpy→「Startupスクリプトを再読み込み」で再読み込み可
 
 
 ----------------------------------------------------------------------
@@ -175,7 +189,7 @@ Becky.Mail(id='XXXXXXXX.mb\\hogehoge\\?nnnnnnnn', status=mmmm, …)
   ```
   C:\VS2022\source\beckpy> cmake -B build
   C:\VS2022\source\beckpy> cmake --build build --config Release
-    → C:\VS2022\source\beckpy\build\Release\beckpy.dll にできる
+    → C:\VS2022\source\beckpy\build\Release\beckpy.dll にbuildできる
   ```
 * インストールするには「cmake --install build」でもできますが、スクリプト
   ファイルも上書きされてしまう可能性があるので、初回だけにして、更新時は
@@ -191,6 +205,13 @@ Becky.Mail(id='XXXXXXXX.mb\\hogehoge\\?nnnnnnnn', status=mmmm, …)
     - Pythonスレッド整理他安定化
     - Becky便利ライブラリ(Becky.py、要Becky!2.85.01)添付
     - beckpy_icalをBecky.pyを使うバージョンも併記
+* Ver.0.02.00(2026/12/08)
+    - Startupスクリプトを再読み込みできるようにした
+    - Startupスクリプトのコールバック関数呼び出しを効率化
+    - ショートカットキー設定をiniファイルから読むようにした
+    - Becky.py:jump()やnextunread()などいくつか機能追加
+    - beckpy_ical.py:若干修正
+    - beckpy_sample.py:若干修正
 
 
 ----------------------------------------------------------------------

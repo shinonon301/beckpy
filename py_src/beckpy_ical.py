@@ -84,7 +84,7 @@ else:
         exit()
     import Becky
     
-    def ical(mail: Becky.Mail):
+    def ical(mail: Becky.Becky.Mail):
         if (mail.status & bka.MESSAGE_ATTACHMENT != 0) and (mail.size < 10e6):
             # 添付ファイル付きでサイズが10MB以下のもののみ
             msg = mail.email
@@ -107,7 +107,7 @@ else:
     def BKC_OnOpenMail(mailid: str) -> None:
         try:
             log.debug(mailid)
-            ical(Becky.Mail(mailid))
+            ical(Becky.Becky.Mail(mailid))
         except Exception as e:
             log.error(e)
     

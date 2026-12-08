@@ -25,9 +25,32 @@ PyThreadState* main_thread_state;
 HWND hwndcon;
 char szIni[_MAX_PATH+2]; // Ini file to save your plugin settings.
 HANDLE bkamutex;
+int nKeyConsole = 0, nKeyRestart = 0;
+int nShiftConsole = 0, nShiftRestart = 0;
 #define MAXMODULES 16
-PyObject* StartupModule[MAXMODULES];
-#define BKAMUTEXMS 100
+typedef struct {
+	PyObject* module;
+	PyObject* OnStart;
+	PyObject* OnExit;
+	PyObject* OnMenuInit;
+	PyObject* OnOpenFolder;
+	PyObject* OnOpenMail;
+	PyObject* OnEveryMinute;
+	PyObject* OnOpenCompose;
+	PyObject* OnOutgoing;
+	PyObject* OnKeyDispatch;
+	PyObject* OnRetrieve;
+	PyObject* OnSend;
+	PyObject* OnFinishRetrieve;
+	PyObject* OnPlugInSetup;
+	PyObject* OnPlugInInfo;
+	PyObject* OnDragDrop;
+	PyObject* OnBeforeFilter2;
+	PyObject* OnFolderChanged;
+	char name[_MAX_PATH];
+} startupmodule_t;
+startupmodule_t StartupModule[MAXMODULES];
+#define BKAMUTEXMS 1000
 #define BKAMUTEXNAME "Local\\beckpy_bkamutex"
 #define BKAMUTEXERR PyErr_SetString(PyExc_TimeoutError, "beckpy: BeckyAPI Mutex lock conflict exception")
 #define LENMAILID 512
@@ -1929,6 +1952,273 @@ PyMODINIT_FUNC PyInit_BeckyAPI(void) {
 	return m;
 }
 
+void clear_startupmodule(int i)
+{
+	if (i >= 0 && i < MAXMODULES) {
+		if (StartupModule[i].module) {
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			if (StartupModule[i].OnStart) {
+				Py_DECREF(StartupModule[i].OnStart);
+				StartupModule[i].OnStart = NULL;
+			}
+			if (StartupModule[i].OnExit) {
+				Py_DECREF(StartupModule[i].OnExit);
+				StartupModule[i].OnExit = NULL;
+			}
+			if (StartupModule[i].OnMenuInit) {
+				Py_DECREF(StartupModule[i].OnMenuInit);
+				StartupModule[i].OnMenuInit = NULL;
+			}
+			if (StartupModule[i].OnOpenFolder) {
+				Py_DECREF(StartupModule[i].OnOpenFolder);
+				StartupModule[i].OnOpenFolder = NULL;
+			}
+			if (StartupModule[i].OnOpenMail) {
+				Py_DECREF(StartupModule[i].OnOpenMail);
+				StartupModule[i].OnOpenMail = NULL;
+			}
+			if (StartupModule[i].OnEveryMinute) {
+				Py_DECREF(StartupModule[i].OnEveryMinute);
+				StartupModule[i].OnEveryMinute = NULL;
+			}
+			if (StartupModule[i].OnOpenCompose) {
+				Py_DECREF(StartupModule[i].OnOpenCompose);
+				StartupModule[i].OnOpenCompose = NULL;
+			}
+			if (StartupModule[i].OnOutgoing) {
+				Py_DECREF(StartupModule[i].OnOutgoing);
+				StartupModule[i].OnOutgoing = NULL;
+			}
+			if (StartupModule[i].OnKeyDispatch) {
+				Py_DECREF(StartupModule[i].OnKeyDispatch);
+				StartupModule[i].OnKeyDispatch = NULL;
+			}
+			if (StartupModule[i].OnRetrieve) {
+				Py_DECREF(StartupModule[i].OnRetrieve);
+				StartupModule[i].OnRetrieve = NULL;
+			}
+			if (StartupModule[i].OnSend) {
+				Py_DECREF(StartupModule[i].OnSend);
+				StartupModule[i].OnSend = NULL;
+			}
+			if (StartupModule[i].OnFinishRetrieve) {
+				Py_DECREF(StartupModule[i].OnFinishRetrieve);
+				StartupModule[i].OnFinishRetrieve = NULL;
+			}
+			if (StartupModule[i].OnPlugInSetup) {
+				Py_DECREF(StartupModule[i].OnPlugInSetup);
+				StartupModule[i].OnPlugInSetup = NULL;
+			}
+			if (StartupModule[i].OnPlugInInfo) {
+				Py_DECREF(StartupModule[i].OnPlugInInfo);
+				StartupModule[i].OnPlugInInfo = NULL;
+			}
+			if (StartupModule[i].OnDragDrop) {
+				Py_DECREF(StartupModule[i].OnDragDrop);
+				StartupModule[i].OnDragDrop = NULL;
+			}
+			if (StartupModule[i].OnBeforeFilter2) {
+				Py_DECREF(StartupModule[i].OnBeforeFilter2);
+				StartupModule[i].OnBeforeFilter2 = NULL;
+			}
+			if (StartupModule[i].OnFolderChanged) {
+				Py_DECREF(StartupModule[i].OnFolderChanged);
+				StartupModule[i].OnFolderChanged = NULL;
+			}
+			Py_DECREF(StartupModule[i].module);
+			StartupModule[i].module = NULL;
+			strcpy(StartupModule[i].name, "");
+			PyGILState_Release(gstate);
+		}
+	}
+}
+
+int init_startupmodules(void)
+{
+	WIN32_FIND_DATAA findFileData;
+	char path[_MAX_PATH];
+	strncpy(path, bka.GetDataFolder(), sizeof(path) - 1);
+	strncat(path, "PlugIns\\beckpy\\bkstartup\\*.py", sizeof(path) - strlen(path) - 1);
+	HANDLE hFind = FindFirstFileA(path, &findFileData);
+	if (hFind != INVALID_HANDLE_VALUE) {
+		do {
+			if (!(findFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
+				char name[_MAX_PATH], pyname[_MAX_PATH];
+				strncpy(pyname, findFileData.cFileName, sizeof(pyname)-1);
+				char *dot = strrchr(pyname, '.');
+				if (dot) {
+					int idx;
+					*dot = '\0';
+					strcpy(name, "bkstartup.");
+					strncat(name, pyname, sizeof(name) - strlen(name) - 1);
+					PyGILState_STATE gstate = PyGILState_Ensure();
+					idx = -1;
+					for (int i = 0; i < MAXMODULES; i++) {
+						if (StartupModule[i].module) {
+							if (strcmp(name, StartupModule[i].name) == 0) {
+								idx = -1;
+								break;
+							}
+						} else {
+							if (idx < 0) {
+								idx = i;
+							}
+						}
+					}
+					if (idx >= 0) {
+						PyObject* pName = PyUnicode_FromString(name);
+						StartupModule[idx].module = PyImport_Import(pName);
+						if (StartupModule[idx].module == NULL) {
+							PyErr_MessageBox();
+							strcpy(StartupModule[idx].name, "");
+						} else {
+							strcpy(StartupModule[idx].name, name);
+						}
+						Py_DECREF(pName);
+					}
+					PyGILState_Release(gstate);
+				}
+			}
+		} while (FindNextFileA(hFind, &findFileData) != 0);
+		FindClose(hFind);
+	}
+	for (int i = 0; i < MAXMODULES; i++) {
+		if (StartupModule[i].module) {
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			StartupModule[i].OnStart = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnStart");
+			StartupModule[i].OnExit = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnExit");
+			StartupModule[i].OnMenuInit = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnMenuInit");
+			StartupModule[i].OnOpenFolder = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnOpenFolder");
+			StartupModule[i].OnOpenMail = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnOpenMail");
+			StartupModule[i].OnEveryMinute = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnEveryMinute");
+			StartupModule[i].OnOpenCompose = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnOpenCompose");
+			StartupModule[i].OnOutgoing = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnOutgoing");
+			StartupModule[i].OnKeyDispatch = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnKeyDispatch");
+			StartupModule[i].OnRetrieve = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnRetrieve");
+			StartupModule[i].OnSend = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnSend");
+			StartupModule[i].OnFinishRetrieve = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnFinishRetrieve");
+			StartupModule[i].OnDragDrop = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnDragDrop");
+			StartupModule[i].OnBeforeFilter2 = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnBeforeFilter2");
+			StartupModule[i].OnFolderChanged = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnFolderChanged");
+			PyGILState_Release(gstate);
+		}
+	}
+	return 0;
+}
+
+#ifdef __cplusplus
+extern "C"{
+#endif
+int WINAPI BKC_OnStart();
+#ifdef __cplusplus
+}
+#endif
+
+void WINAPI RestartModuleProc(HWND hWnd, LPARAM lParam)
+{
+	for (int i = 0; i < MAXMODULES; i++)
+	{
+		if (StartupModule[i].module) {
+			char name[_MAX_PATH];
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			if (StartupModule[i].OnExit && PyCallable_Check(StartupModule[i].OnExit)) {
+				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnExit, NULL);
+				if(pValue) {
+					Py_DECREF(pValue);
+				} else {
+					PyErr_Clear();
+				}
+			} else {
+				PyErr_Clear();
+			}
+			PyObject *pReloadModule = PyImport_ReloadModule(StartupModule[i].module);
+			strcpy(name, StartupModule[i].name);
+			clear_startupmodule(i);
+			if (pReloadModule == NULL) {
+				PyErr_MessageBox();
+			} else {
+				StartupModule[i].module = pReloadModule;
+				strcpy(StartupModule[i].name, name);
+			}
+			PyGILState_Release(gstate);
+		}
+	}
+	init_startupmodules();
+	BKC_OnStart();
+	return;
+}
+
+void read_ini(void)
+{
+	char buf[256], *endptr, *endptr2;
+	long value1, value2;
+	if (GetPrivateProfileString("beckpy", "ConsoleKey", "", buf, sizeof(buf), szIni)) {
+		buf[255] = 0;
+		value1 = strtoul(buf, &endptr, 16);
+		while (*endptr != 0 && *endptr != ',') endptr++;
+		if (*endptr == ',') {
+			endptr++;
+			value2 = strtoul(endptr, &endptr2, 16);
+			if (value1 > 0 && value2 >= 0) {
+				nKeyConsole = value1;
+				nShiftConsole = value2;
+			}
+		}
+	}
+	if (GetPrivateProfileString("beckpy", "RestartKey", "", buf, sizeof(buf), szIni)) {
+		buf[255] = 0;
+		value1 = strtoul(buf, &endptr, 16);
+		while (*endptr != 0 && *endptr != ',') endptr++;
+		if (*endptr == ',') {
+			endptr++;
+			value2 = strtoul(endptr, &endptr2, 16);
+			if (value1 > 0 && value2 >= 0) {
+				nKeyRestart = value1;
+				nShiftRestart = value2;
+			}
+		}
+	}
+}
+
+int init_beckpy(void)
+{
+	if (initialized) return 0;
+	if (PyImport_AppendInittab("bka", PyInit_BeckyAPI) == -1) {
+		return 1;
+	}
+	initialized = TRUE;
+	read_ini();
+	Py_Initialize();
+	main_thread_state = PyEval_SaveThread();
+	PyGILState_STATE gstate = PyGILState_Ensure();
+	PyObject* code = Py_CompileString(
+		"import os, sys, re, bka\n"
+		// Python32bit版のライブラリをimportできるようにpath追加
+		"for path in sys.path:\n"
+		"	 m = re.search(r\"(^.+Python\\d+\\-32)\", path)\n"
+		"	 if m:\n"
+		"		 sys.path.append(m.group(1))\n"
+		"		 sys.path.append(m.group(1) + \"\\Lib\\site-packages\")\n"
+		"		 break\n"
+		// メールディレクトリ\PlugIns\beckpyもpathに追加
+		"dir = os.path.join(bka.GetDataFolder(), 'PlugIns', 'beckpy')\n"
+		"sys.path.append(dir)\n"
+		// メールディレクトリ\PlugIns\beckpyとbkstartupがなかったら作成
+		"dir = os.path.join(dir, 'bkstartup')\n"
+		"os.makedirs(dir, exist_ok=True)\n",
+		"<string>", Py_file_input
+	);
+	if (code != NULL) {
+		PyObject* main_module = PyImport_AddModule("__main__");
+		PyObject* global_dict = PyModule_GetDict(main_module);
+		PyObject* result = PyEval_EvalCode(code, global_dict, global_dict);
+		Py_XDECREF(result);
+		Py_DECREF(code);
+	}
+	PyGILState_Release(gstate);
+	return init_startupmodules();
+}
+
 /////////////////////////////////////////////////////////////////////////////
 // DLL entry point
 BOOL APIENTRY DllMain(HANDLE hModule, DWORD	 ul_reason_for_call, LPVOID lpReserved)
@@ -1945,16 +2235,28 @@ BOOL APIENTRY DllMain(HANDLE hModule, DWORD	 ul_reason_for_call, LPVOID lpReserv
 				if (bkamutex == NULL) {
 					return FALSE;
 				}
-				GetModuleFileName((HINSTANCE)hModule, szIni, _MAX_PATH);
-				LPSTR lpExt = strrchr(szIni, '.');
-				if (lpExt) {
-					strcpy(lpExt, ".ini");
-				} else {
-					// just in case
-					strcat(szIni, ".ini");
-				}
+				strncpy(szIni, bka.GetDataFolder(), sizeof(szIni) - 1);
+				strncat(szIni, "PlugIns\\beckpy\\beckpy.ini", sizeof(szIni) - strlen(szIni) - 1);
 				for(int i = 0; i < MAXMODULES; i++) {
-					StartupModule[i] = NULL;
+					StartupModule[i].module = NULL;
+					StartupModule[i].OnStart = NULL;
+					StartupModule[i].OnExit = NULL;
+					StartupModule[i].OnMenuInit = NULL;
+					StartupModule[i].OnOpenFolder = NULL;
+					StartupModule[i].OnOpenMail = NULL;
+					StartupModule[i].OnEveryMinute = NULL;
+					StartupModule[i].OnOpenCompose = NULL;
+					StartupModule[i].OnOutgoing = NULL;
+					StartupModule[i].OnKeyDispatch = NULL;
+					StartupModule[i].OnRetrieve = NULL;
+					StartupModule[i].OnSend = NULL;
+					StartupModule[i].OnFinishRetrieve = NULL;
+					StartupModule[i].OnPlugInSetup = NULL;
+					StartupModule[i].OnPlugInInfo = NULL;
+					StartupModule[i].OnDragDrop = NULL;
+					StartupModule[i].OnBeforeFilter2 = NULL;
+					StartupModule[i].OnFolderChanged = NULL;
+					strcpy(StartupModule[i].name, "");
 				}
 			}
 			break;
@@ -2044,72 +2346,6 @@ void WINAPI ConsoleProc(HWND hWnd, LPARAM lParam)
 	return;
 }
 
-int init_beckpy(void)
-{
-	if (initialized) return 0;
-	if (PyImport_AppendInittab("bka", PyInit_BeckyAPI) == -1) {
-		return 1;
-	}
-	initialized = TRUE;
-	Py_Initialize();
-	main_thread_state = PyEval_SaveThread();
-	PyGILState_STATE gstate = PyGILState_Ensure();
-	PyObject* code = Py_CompileString(
-		"import os, sys, re, bka\n"
-		// Python32bit版のライブラリをimportできるようにpath追加
-		"for path in sys.path:\n"
-		"	 m = re.search(r\"(^.+Python\\d+\\-32)\", path)\n"
-		"	 if m:\n"
-		"		 sys.path.append(m.group(1))\n"
-		"		 sys.path.append(m.group(1) + \"\\Lib\\site-packages\")\n"
-		"		 break\n"
-		// メールディレクトリ\PlugIns\beckpyもpathに追加
-		"dir = os.path.join(bka.GetDataFolder(), 'PlugIns', 'beckpy')\n"
-		"sys.path.append(dir)\n"
-		// メールディレクトリ\PlugIns\beckpyとbkstartupがなかったら作成
-		"dir = os.path.join(dir, 'bkstartup')\n"
-		"os.makedirs(dir, exist_ok=True)\n",
-		"<string>", Py_file_input
-	);
-	if (code != NULL) {
-		PyObject* main_module = PyImport_AddModule("__main__");
-		PyObject* global_dict = PyModule_GetDict(main_module);
-		PyObject* result = PyEval_EvalCode(code, global_dict, global_dict);
-		Py_XDECREF(result);
-		Py_DECREF(code);
-	}
-	WIN32_FIND_DATAA findFileData;
-	char path[_MAX_PATH];
-	strncpy(path, bka.GetDataFolder(), sizeof(path) - 1);
-	strncat(path, "PlugIns\\beckpy\\bkstartup\\*.py", sizeof(path) - strlen(path) - 1);
-	HANDLE hFind = FindFirstFileA(path, &findFileData);
-	int idx = 0;
-	if (hFind != INVALID_HANDLE_VALUE) {
-		do {
-			if (!(findFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
-				char name[_MAX_PATH], pyname[_MAX_PATH];
-				strncpy(pyname, findFileData.cFileName, sizeof(pyname)-1);
-				char *dot = strrchr(pyname, '.');
-				if (dot) {
-					*dot = '\0';
-					strcpy(name, "bkstartup.");
-					strncat(name, pyname, sizeof(name) - strlen(name) - 1);
-					PyObject* pName = PyUnicode_FromString(name);
-					StartupModule[idx++] = PyImport_Import(pName);
-					if (StartupModule[idx-1] == NULL) {
-						PyErr_MessageBox();
-					}
-					Py_DECREF(pName);
-				}
-			}
-		} while (FindNextFileA(hFind, &findFileData) != 0 && idx < MAXMODULES);
-		FindClose(hFind);
-	}
-	
-	PyGILState_Release(gstate);
-	return 0;
-}
-
 /////////////////////////////////////////////////////////////////////////////////////////////
 // Callbacks from Becky!
 
@@ -2127,12 +2363,11 @@ int WINAPI BKC_OnStart()
 	before BKC_OnStart. So, do not assume BKC_OnStart is called
 	prior to any other callback.
 	*/
-	PyGILState_STATE gstate = PyGILState_Ensure();
 	for (int i = 0; i < MAXMODULES; i++) {
-		if (StartupModule[i]) {
-			PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnStart");
-			if (pFunc && PyCallable_Check(pFunc)) {
-				PyObject *pValue = PyObject_CallObject(pFunc, NULL);
+		if (StartupModule[i].module) {
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			if (StartupModule[i].OnStart && PyCallable_Check(StartupModule[i].OnStart)) {
+				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnStart, NULL);
 				if(pValue) {
 					Py_DECREF(pValue);
 				} else {
@@ -2141,12 +2376,9 @@ int WINAPI BKC_OnStart()
 			} else {
 				PyErr_Clear();
 			}
-			if(pFunc) {
-				Py_XDECREF(pFunc);
-			}
+			PyGILState_Release(gstate);
 		}
 	}
-	PyGILState_Release(gstate);
 	// Always return 0.
 	return 0;
 }
@@ -2155,12 +2387,11 @@ int WINAPI BKC_OnStart()
 // Called when the main window is closing.
 int WINAPI BKC_OnExit()
 {
-	PyGILState_STATE gstate = PyGILState_Ensure();
 	for(int i = 0; i < MAXMODULES; i++) {
-		if (StartupModule[i]) {
-			PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnExit");
-			if (pFunc && PyCallable_Check(pFunc)) {
-				PyObject *pValue = PyObject_CallObject(pFunc, NULL);
+		if (StartupModule[i].module) {
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			if (StartupModule[i].OnExit && PyCallable_Check(StartupModule[i].OnExit)) {
+				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnExit, NULL);
 				if(pValue) {
 					Py_DECREF(pValue);
 				} else {
@@ -2169,14 +2400,10 @@ int WINAPI BKC_OnExit()
 			} else {
 				PyErr_Clear();
 			}
-			if(pFunc) {
-				Py_XDECREF(pFunc);
-			}
+			PyGILState_Release(gstate);
 		}
-		if (StartupModule[i])
-			Py_DECREF(StartupModule[i]);
+		clear_startupmodule(i);
 	}
-	PyGILState_Release(gstate);
 	if (thCon) {
 		if (WaitForSingleObject(thCon, 0) != WAIT_OBJECT_0) {
 			TerminateThread(thCon, 0);
@@ -2203,8 +2430,12 @@ int WINAPI BKC_OnMenuInit(HWND hWnd, HMENU hMenu, int nType)
 			*/
 			init_beckpy();
 			HMENU hSubMenu = GetSubMenu(hMenu, 4);
+			HMENU hBeckpyMenu = CreatePopupMenu();
 			UINT nID = bka.RegisterCommand("beckpyConsole", nType, ConsoleProc);
-			AppendMenu(hSubMenu, MF_STRING, nID, "Python Console (beckpy)");
+			UINT nID2 = bka.RegisterCommand("beckpyRestart", nType, RestartModuleProc);
+			AppendMenu(hBeckpyMenu, MF_STRING, nID, "コンソールウィンドウを開く");
+			AppendMenu(hBeckpyMenu, MF_STRING, nID2, "Startupスクリプトを再読み込み");
+			AppendMenu(hSubMenu, MF_POPUP, (UINT_PTR)hBeckpyMenu, "beckpy");
 			/* If needed, you can register the command UI update callback.
 			// Define CmdUIProc as "UINT WINAPI CmdUIProc(HWND, LPARAM)"
 			bka.RegisterUICallback(nID, CmdUIProc);
@@ -2219,16 +2450,15 @@ int WINAPI BKC_OnMenuInit(HWND hWnd, HMENU hMenu, int nType)
 	case BKC_MENU_COMPEDIT:
 	case BKC_MENU_COMPREF:
 		{
-			PyGILState_STATE gstate = PyGILState_Ensure();
 			for (int i = 0; i < MAXMODULES; i++) {
-				if (StartupModule[i]) {
-					PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnMenuInit");
-					if (pFunc && PyCallable_Check(pFunc)) {
+				if (StartupModule[i].module) {
+					PyGILState_STATE gstate = PyGILState_Ensure();
+					if (StartupModule[i].OnMenuInit && PyCallable_Check(StartupModule[i].OnMenuInit)) {
 						PyObject *pArgs = PyTuple_Pack(3,
 							PyLong_FromUnsignedLong((unsigned long)hWnd),
 							PyLong_FromUnsignedLong((unsigned long)hMenu),
 							PyLong_FromLong(nType));
-						PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
+						PyObject *pValue = PyObject_CallObject(StartupModule[i].OnMenuInit, pArgs);
 						Py_DECREF(pArgs);
 						if(pValue) {
 							Py_DECREF(pValue);
@@ -2238,12 +2468,9 @@ int WINAPI BKC_OnMenuInit(HWND hWnd, HMENU hMenu, int nType)
 					} else {
 						PyErr_Clear();
 					}
-					if(pFunc) {
-						Py_XDECREF(pFunc);
-					}
+					PyGILState_Release(gstate);
 				}
 			}
-			PyGILState_Release(gstate);
 		}
 		break;
 	default:
@@ -2257,13 +2484,12 @@ int WINAPI BKC_OnMenuInit(HWND hWnd, HMENU hMenu, int nType)
 // Called when a folder is opened.
 int WINAPI BKC_OnOpenFolder(LPCTSTR lpFolderID)
 {
-	PyGILState_STATE gstate = PyGILState_Ensure();
 	for (int i = 0; i < MAXMODULES; i++) {
-		if (StartupModule[i]) {
-			PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnOpenFolder");
-			if (pFunc && PyCallable_Check(pFunc)) {
+		if (StartupModule[i].module) {
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			if (StartupModule[i].OnOpenFolder && PyCallable_Check(StartupModule[i].OnOpenFolder)) {
 				PyObject *pArgs = PyTuple_Pack(1, PyUnicode_Decode(lpFolderID ? lpFolderID : "", lpFolderID ? strlen(lpFolderID) : 0, "cp932", "ignore"));
-				PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
+				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnOpenFolder, pArgs);
 				Py_DECREF(pArgs);
 				if(pValue) {
 					Py_DECREF(pValue);
@@ -2273,12 +2499,9 @@ int WINAPI BKC_OnOpenFolder(LPCTSTR lpFolderID)
 			} else {
 				PyErr_Clear();
 			}
-			if(pFunc) {
-				Py_XDECREF(pFunc);
-			}
+			PyGILState_Release(gstate);
 		}
 	}
-	PyGILState_Release(gstate);
 	// Always return 0.
 	return 0;
 }
@@ -2287,13 +2510,12 @@ int WINAPI BKC_OnOpenFolder(LPCTSTR lpFolderID)
 // Called when a mail is selected.
 int WINAPI BKC_OnOpenMail(LPCTSTR lpMailID)
 {
-	PyGILState_STATE gstate = PyGILState_Ensure();
 	for (int i = 0; i < MAXMODULES; i++) {
-		if (StartupModule[i]) {
-			PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnOpenMail");
-			if (pFunc && PyCallable_Check(pFunc)) {
+		if (StartupModule[i].module) {
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			if (StartupModule[i].OnOpenMail && PyCallable_Check(StartupModule[i].OnOpenMail)) {
 				PyObject *pArgs = PyTuple_Pack(1, PyUnicode_Decode(lpMailID ? lpMailID : "", lpMailID ? strlen(lpMailID) : 0, "cp932", "ignore"));
-				PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
+				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnOpenMail, pArgs);
 				Py_DECREF(pArgs);
 				if(pValue) {
 					Py_DECREF(pValue);
@@ -2303,12 +2525,9 @@ int WINAPI BKC_OnOpenMail(LPCTSTR lpMailID)
 			} else {
 				PyErr_Clear();
 			}
-			if(pFunc) {
-				Py_XDECREF(pFunc);
-			}
+			PyGILState_Release(gstate);
 		}
 	}
-	PyGILState_Release(gstate);
 	// Always return 0.
 	return 0;
 }
@@ -2317,12 +2536,11 @@ int WINAPI BKC_OnOpenMail(LPCTSTR lpMailID)
 // Called every minute.
 int WINAPI BKC_OnEveryMinute()
 {
-	PyGILState_STATE gstate = PyGILState_Ensure();
 	for (int i = 0; i < MAXMODULES; i++) {
-		if (StartupModule[i]) {
-			PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnEveryMinute");
-			if (pFunc && PyCallable_Check(pFunc)) {
-				PyObject *pValue = PyObject_CallObject(pFunc, NULL);
+		if (StartupModule[i].module) {
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			if (StartupModule[i].OnEveryMinute && PyCallable_Check(StartupModule[i].OnEveryMinute)) {
+				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnEveryMinute, NULL);
 				if(pValue) {
 					Py_DECREF(pValue);
 				} else {
@@ -2331,12 +2549,9 @@ int WINAPI BKC_OnEveryMinute()
 			} else {
 				PyErr_Clear();
 			}
-			if(pFunc) {
-				Py_XDECREF(pFunc);
-			}
+			PyGILState_Release(gstate);
 		}
 	}
-	PyGILState_Release(gstate);
 	// Always return 0.
 	return 0;
 }
@@ -2345,15 +2560,14 @@ int WINAPI BKC_OnEveryMinute()
 // Called when a compose windows is opened.
 int WINAPI BKC_OnOpenCompose(HWND hWnd, int nMode/* See COMPOSE_MODE_* in BeckyApi.h */)
 {
-	PyGILState_STATE gstate = PyGILState_Ensure();
 	for (int i = 0; i < MAXMODULES; i++) {
-		if (StartupModule[i]) {
-			PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnOpenCompose");
-			if (pFunc && PyCallable_Check(pFunc)) {
+		if (StartupModule[i].module) {
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			if (StartupModule[i].OnOpenCompose && PyCallable_Check(StartupModule[i].OnOpenCompose)) {
 				PyObject *pArgs = PyTuple_Pack(2,
 					PyLong_FromUnsignedLong((unsigned long)hWnd),
 					PyLong_FromLong(nMode));
-				PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
+				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnOpenCompose, pArgs);
 				Py_DECREF(pArgs);
 				if(pValue) {
 					Py_DECREF(pValue);
@@ -2363,12 +2577,9 @@ int WINAPI BKC_OnOpenCompose(HWND hWnd, int nMode/* See COMPOSE_MODE_* in BeckyA
 			} else {
 				PyErr_Clear();
 			}
-			if(pFunc) {
-				Py_XDECREF(pFunc);
-			}
+			PyGILState_Release(gstate);
 		}
 	}
-	PyGILState_Release(gstate);
 	// Always return 0.
 	return 0;
 }
@@ -2378,15 +2589,14 @@ int WINAPI BKC_OnOpenCompose(HWND hWnd, int nMode/* See COMPOSE_MODE_* in BeckyA
 int WINAPI BKC_OnOutgoing(HWND hWnd, int nMode/* 0:SaveToOutbox, 1:SaveToDraft, 2:SaveToReminder*/) 
 {
 	int res = 0;
-	PyGILState_STATE gstate = PyGILState_Ensure();
 	for (int i = 0; i < MAXMODULES; i++) {
-		if (StartupModule[i]) {
-			PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnOutgoing");
-			if (pFunc && PyCallable_Check(pFunc)) {
+		if (StartupModule[i].module) {
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			if (StartupModule[i].OnOutgoing && PyCallable_Check(StartupModule[i].OnOutgoing)) {
 				PyObject *pArgs = PyTuple_Pack(2,
 					PyLong_FromUnsignedLong((unsigned long)hWnd),
 					PyLong_FromLong(nMode));
-				PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
+				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnOutgoing, pArgs);
 				Py_DECREF(pArgs);
 				if(pValue) {
 					long val = PyLong_AsLong(pValue);
@@ -2402,12 +2612,9 @@ int WINAPI BKC_OnOutgoing(HWND hWnd, int nMode/* 0:SaveToOutbox, 1:SaveToDraft, 
 			} else {
 				PyErr_Clear();
 			}
-			if(pFunc) {
-				Py_XDECREF(pFunc);
-			}
+			PyGILState_Release(gstate);
 		}
 	}
-	PyGILState_Release(gstate);
 	// Return -1 if you do not want to send it yet.
 	return res;
 }
@@ -2418,20 +2625,22 @@ int WINAPI BKC_OnKeyDispatch(HWND hWnd, int nKey/* virtual key code */, int nShi
 {
 	int res = 0;
 	// Return TRUE if you want to suppress subsequent command associated to this key.
-	if (nKey == 'P' && nShift == 0x20) {
+	if (nKeyConsole && nKey == nKeyConsole && nShift == nShiftConsole) {
 		ConsoleProc(0, 0);
 		return 1;
+	} else if (nKeyRestart && nKey == nKeyRestart && nShift == nShiftRestart) {
+		RestartModuleProc(0, 0);
+		return 1;
 	}
-	PyGILState_STATE gstate = PyGILState_Ensure();
 	for (int i = 0; i < MAXMODULES; i++) {
-		if (StartupModule[i]) {
-			PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnKeyDispatch");
-			if (pFunc && PyCallable_Check(pFunc)) {
+		if (StartupModule[i].module) {
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			if (StartupModule[i].OnKeyDispatch && PyCallable_Check(StartupModule[i].OnKeyDispatch)) {
 				PyObject *pArgs = PyTuple_Pack(3,
 					PyLong_FromUnsignedLong((unsigned long)hWnd),
 					PyLong_FromLong(nKey),
 					PyLong_FromLong(nShift));
-				PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
+				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnKeyDispatch, pArgs);
 				Py_DECREF(pArgs);
 				if(pValue) {
 					long val = PyLong_AsLong(pValue);
@@ -2447,13 +2656,10 @@ int WINAPI BKC_OnKeyDispatch(HWND hWnd, int nKey/* virtual key code */, int nShi
 			} else {
 				PyErr_Clear();
 			}
-			if(pFunc) {
-				Py_XDECREF(pFunc);
-			}
+			PyGILState_Release(gstate);
 		}
 		if (res) break;
 	}
-	PyGILState_Release(gstate);
 	return 0;
 }
 
@@ -2461,15 +2667,14 @@ int WINAPI BKC_OnKeyDispatch(HWND hWnd, int nKey/* virtual key code */, int nShi
 // Called when a message is retrieved and saved to a folder
 int WINAPI BKC_OnRetrieve(LPCTSTR lpMessage/* Message source*/, LPCTSTR lpMailID/* Mail ID*/)
 {
-	PyGILState_STATE gstate = PyGILState_Ensure();
 	for (int i = 0; i < MAXMODULES; i++) {
-		if (StartupModule[i]) {
-			PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnRetrieve");
-			if (pFunc && PyCallable_Check(pFunc)) {
+		if (StartupModule[i].module) {
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			if (StartupModule[i].OnRetrieve && PyCallable_Check(StartupModule[i].OnRetrieve)) {
 				PyObject *pArgs = PyTuple_Pack(2,
 					PyBytes_FromStringAndSize(lpMessage, strlen(lpMessage)),
 					PyUnicode_Decode(lpMailID ? lpMailID : "", lpMailID ? strlen(lpMailID) : 0, "cp932", "ignore"));
-				PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
+				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnRetrieve, pArgs);
 				Py_DECREF(pArgs);
 				if(pValue) {
 					Py_DECREF(pValue);
@@ -2479,12 +2684,9 @@ int WINAPI BKC_OnRetrieve(LPCTSTR lpMessage/* Message source*/, LPCTSTR lpMailID
 			} else {
 				PyErr_Clear();
 			}
-			if(pFunc) {
-				Py_XDECREF(pFunc);
-			}
+			PyGILState_Release(gstate);
 		}
 	}
-	PyGILState_Release(gstate);
 	// Always return 0.
 	return 0;
 }
@@ -2503,14 +2705,13 @@ int WINAPI BKC_OnSend(LPCTSTR lpMessage/* Message source */)
 	// Return BKC_ONSEND_ERROR, if you want to cancel the sending operation.
 	// You are responsible for displaying an error message.
 	int res = 0;
-	PyGILState_STATE gstate = PyGILState_Ensure();
 	for (int i = 0; i < MAXMODULES; i++) {
-		if (StartupModule[i]) {
-			PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnSend");
-			if (pFunc && PyCallable_Check(pFunc)) {
+		if (StartupModule[i].module) {
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			if (StartupModule[i].OnSend && PyCallable_Check(StartupModule[i].OnSend)) {
 				PyObject *pArgs = PyTuple_Pack(1,
 					PyBytes_FromStringAndSize(lpMessage, strlen(lpMessage)));
-				PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
+				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnSend, pArgs);
 				Py_DECREF(pArgs);
 				if(pValue) {
 					long val = PyLong_AsLong(pValue);
@@ -2526,13 +2727,10 @@ int WINAPI BKC_OnSend(LPCTSTR lpMessage/* Message source */)
 			} else {
 				PyErr_Clear();
 			}
-			if(pFunc) {
-				Py_XDECREF(pFunc);
-			}
+			PyGILState_Release(gstate);
 		}
 		if (res) break;
 	}
-	PyGILState_Release(gstate);
 	// Return 0 to proceed the sending operation.
 	return res;
 }
@@ -2541,14 +2739,13 @@ int WINAPI BKC_OnSend(LPCTSTR lpMessage/* Message source */)
 // Called when all messages are retrieved
 int WINAPI BKC_OnFinishRetrieve(int nNumber/* Number of messages*/)
 {
-	PyGILState_STATE gstate = PyGILState_Ensure();
 	for (int i = 0; i < MAXMODULES; i++) {
-		if (StartupModule[i]) {
-			PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnFinishRetrieve");
-			if (pFunc && PyCallable_Check(pFunc)) {
+		if (StartupModule[i].module) {
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			if (StartupModule[i].OnFinishRetrieve && PyCallable_Check(StartupModule[i].OnFinishRetrieve)) {
 				PyObject *pArgs = PyTuple_Pack(1,
 					PyLong_FromLong(nNumber));
-				PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
+				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnFinishRetrieve, pArgs);
 				Py_DECREF(pArgs);
 				if(pValue) {
 					Py_DECREF(pValue);
@@ -2558,12 +2755,9 @@ int WINAPI BKC_OnFinishRetrieve(int nNumber/* Number of messages*/)
 			} else {
 				PyErr_Clear();
 			}
-			if(pFunc) {
-				Py_XDECREF(pFunc);
-			}
+			PyGILState_Release(gstate);
 		}
 	}
-	PyGILState_Release(gstate);
 	// Always return 0.
 	return 0;
 }
@@ -2622,17 +2816,16 @@ int WINAPI BKC_OnDragDrop(LPCSTR lpTgt, LPCSTR lpSrc, int nCount, int dropEffect
 			4: Link (Used for filtering setup in Becky!)
 	*/
 	int res = 0;
-	PyGILState_STATE gstate = PyGILState_Ensure();
 	for (int i = 0; i < MAXMODULES; i++) {
-		if (StartupModule[i]) {
-			PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnDragDrop");
-			if (pFunc && PyCallable_Check(pFunc)) {
+		if (StartupModule[i].module) {
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			if (StartupModule[i].OnDragDrop && PyCallable_Check(StartupModule[i].OnDragDrop)) {
 				PyObject *pArgs = PyTuple_Pack(4,
 					PyUnicode_Decode(lpTgt ? lpTgt : "", lpTgt ? strlen(lpTgt) : 0, "cp932", "ignore"),
 					PyUnicode_Decode(lpSrc ? lpSrc : "", lpSrc ? strlen(lpSrc) : 0, "cp932", "ignore"),
 					PyLong_FromLong(nCount),
 					PyLong_FromLong(dropEffect));
-				PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
+				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnDragDrop, pArgs);
 				Py_DECREF(pArgs);
 				if(pValue) {
 					long val = PyLong_AsLong(pValue);
@@ -2648,13 +2841,10 @@ int WINAPI BKC_OnDragDrop(LPCSTR lpTgt, LPCSTR lpSrc, int nCount, int dropEffect
 			} else {
 				PyErr_Clear();
 			}
-			if(pFunc) {
-				Py_XDECREF(pFunc);
-			}
+			PyGILState_Release(gstate);
 		}
 		if(res) break;
 	}
-	PyGILState_Release(gstate);
 	// If you want to cancel the default drag and drop action,
 	// return -1;
 	// Do not assume the default action (copy, move, etc.) is always
@@ -2709,15 +2899,14 @@ int WINAPI BKC_OnBeforeFilter2(LPCSTR lpMessage, LPCSTR lpMailBox, int* lpnActio
 							begin with "X-". e.g. "X-Plugindata1: test\r\nX-Plugindata2: test2";
 	*/
 	int res = BKC_FILTER_DEFAULT;
-	PyGILState_STATE gstate = PyGILState_Ensure();
 	for (int i = 0; i < MAXMODULES; i++) {
-		if (StartupModule[i]) {
-			PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnBeforeFilter2");
-			if (pFunc && PyCallable_Check(pFunc)) {
+		if (StartupModule[i].module) {
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			if (StartupModule[i].OnBeforeFilter2 && PyCallable_Check(StartupModule[i].OnBeforeFilter2)) {
 				PyObject *pArgs = PyTuple_Pack(2,
 					PyBytes_FromStringAndSize(lpMessage, strlen(lpMessage)),
 					PyUnicode_Decode(lpMailBox ? lpMailBox : "", lpMailBox ? strlen(lpMailBox) : 0, "cp932", "ignore"));
-				PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
+				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnBeforeFilter2, pArgs);
 				Py_DECREF(pArgs);
 				if(pValue) {
 					int action;
@@ -2737,13 +2926,10 @@ int WINAPI BKC_OnBeforeFilter2(LPCSTR lpMessage, LPCSTR lpMailBox, int* lpnActio
 			} else {
 				PyErr_Clear();
 			}
-			if(pFunc) {
-				Py_XDECREF(pFunc);
-			}
+			PyGILState_Release(gstate);
 		}
 		if(res != BKC_FILTER_DEFAULT) break;
 	}
-	PyGILState_Release(gstate);
 	/* Return values
 	BKC_FILTER_DEFAULT	Do nothing and apply default filtering rules.
 	BKC_FILTER_PASS		Apply default filtering rules after applying the rule it returns.
@@ -2786,16 +2972,15 @@ int WINAPI BKC_OnFolderChanged(int nEvent, LPCSTR lpFolderID, LPCSTR lpOldID)
 	ファイルを直接読むプラグインは、そのフォルダーの最後の通知の後で
 	（数秒待ってから、など）読んでください。
 	*/
-	PyGILState_STATE gstate = PyGILState_Ensure();
 	for (int i = 0; i < MAXMODULES; i++) {
-		if (StartupModule[i]) {
-			PyObject* pFunc = PyObject_GetAttrString(StartupModule[i], "BKC_OnFolderChanged");
-			if (pFunc && PyCallable_Check(pFunc)) {
+		if (StartupModule[i].module) {
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			if (StartupModule[i].OnFolderChanged && PyCallable_Check(StartupModule[i].OnFolderChanged)) {
 				PyObject *pArgs = PyTuple_Pack(3,
 					PyLong_FromLong(nEvent),
 					PyUnicode_Decode(lpFolderID ? lpFolderID : "", lpFolderID ? strlen(lpFolderID) : 0, "cp932", "ignore"),
 					PyUnicode_Decode(lpOldID ? lpOldID : "", lpOldID ? strlen(lpOldID) : 0, "cp932", "ignore"));
-				PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
+				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnFolderChanged, pArgs);
 				Py_DECREF(pArgs);
 				if(pValue) {
 					Py_DECREF(pValue);
@@ -2805,12 +2990,9 @@ int WINAPI BKC_OnFolderChanged(int nEvent, LPCSTR lpFolderID, LPCSTR lpOldID)
 			} else {
 				PyErr_Clear();
 			}
-			if(pFunc) {
-				Py_XDECREF(pFunc);
-			}
+			PyGILState_Release(gstate);
 		}
 	}
-	PyGILState_Release(gstate);
 	// 常に 0 を返してください。
 	return 0;
 }

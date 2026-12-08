@@ -7,16 +7,18 @@ log.info("Start")
 def BKC_OnStart() -> None:
     # Becky!起動時に呼ばれる
     try:
-        log.debug("Enter")
+        log.debug()
     except Exception as e:
         log.error(e)
 
 def BKC_OnExit() -> None:
     # Becky!終了時に呼ばれる
     try:
-        log.debug("Enter")
+        log.debug()
     except Exception as e:
         log.error(e)
+    finally:
+        log.close()
 
 def BKC_OnMenuInit(hwnd: int, hmenu: int, ntype: int) -> None:
     # Becky!各ウィンドウのメニューが作成されるときに呼ばれる
@@ -33,7 +35,7 @@ def BKC_OnMenuInit(hwnd: int, hmenu: int, ntype: int) -> None:
         #         bka.BKC_MENU_COMPOSE ... メール作成ウィンドウ
         #         bka.BKC_MENU_COMPEDIT ... メール作成ウィンドウのエディター
         #         bka.BKC_MENU_COMPREF ... メール作成ウィンドウのリファレンスビュー
-        log.debug(f"{hwnd} {hmenu} {ntype}")
+        log.debug(hwnd, hmenu, ntype)
     except Exception as e:
         log.error(e)
 
@@ -56,7 +58,7 @@ def BKC_OnOpenMail(mailid: str) -> None:
 def BKC_OnEveryMinute() -> None:
     # 一定時間ごと(1分)に呼ばれる
     try:
-        log.debug("Enter")
+        log.debug()
     except Exception as e:
         log.error(e)
 
@@ -75,7 +77,7 @@ def BKC_OnOpenCompose(hwnd: int, nmode: int) -> None:
         #         bka.COMPOSE_MODE_FORWARD1 ... 転送
         #         bka.COMPOSE_MODE_FORWARD2 ... リダイレクト
         #         bka.COMPOSE_MODE_FORWARD3 ... 元メールを添付して転送
-        log.debug(f"{hwnd} {nmode}")
+        log.debug(hwnd, nmode)
     except Exception as e:
         log.error(e)
 
@@ -87,7 +89,7 @@ def BKC_OnOutgoing(hwnd: int, nmode: int) -> int:
         #         0 ... 送信箱
         #         1 ... 草稿
         #         2 ... リマインダー
-        log.debug(f"{hwnd} {nmode}")
+        log.debug(hwnd, nmode)
     except Exception as e:
         log.error(e)
     # -1を返すと処理をキャンセルできる
@@ -103,7 +105,7 @@ def BKC_OnKeyDispatch(hwnd: int, nkey: int, nshift: int) -> int:
         #          0x20 = Ctrl+
         #          0x60 = Shift+Ctrl+
         #          0xfe = Alt+
-        log.debug(f"{hwnd} {nkey} {nshift}")
+        log.debug(hwnd, hex(nkey), hex(nshift))
     except Exception as e:
         log.error(e)
     # 0以外を返すと押されたキーを処理したことになる
@@ -134,7 +136,7 @@ def BKC_OnFinishRetrieve(nnumber: int) -> None:
     # メールを受信したあとに呼ばれる
     try:
         # nnumber...受信メール数
-        log.debug(f"{nnumber}")
+        log.debug(nnumber)
     except Exception as e:
         log.error(e)
 
@@ -145,7 +147,7 @@ def BKC_OnDragDrop(lptgt: str, lpsrc: str, ncount: int, dropeffect: int) -> int:
         # lpsrc...ドラッグ元のフォルダID、またはメールID(複数の場合は\nで区切られる)
         # ncount...ドラッグ元の数
         # dropeffect...1=コピー、2=移動、4=リンク(Becky!ではフィルタリング設定で使っている)
-        log.debug(f"{lptgt} {lpsrc} {ncount} {dropeffect}")
+        log.debug(lptgt, lpsrc, ncount, dropeffect)
     except Exception as e:
         log.error(e)
     # -1を返すとBecky!のドラッグ＆ドロップ処理をキャンセルできる
@@ -213,7 +215,7 @@ def BKC_OnFolderChanged(nEvent: int, folderid: str, oldid: str) -> None:
         # lpFolderID: フォルダーの ID。BKC_FOLDER_DELETED のときは、削除する
         #             前の ID です。
         # lpOldID:    BKC_FOLDER_RENAMED のときは、前の ID。ほかのときは NULL。
-        log.debug(f"{nEvent} {folderid} {oldid}")
+        log.debug(nEvent, folderid, oldid)
     except Exception as e:
         log.error(e)
 
