@@ -63,6 +63,9 @@ if bka.GetVersion() >= "2.85.01":
             @property
             def email(self):
                 return email.message_from_bytes(bka.GetSource(self.id), policy=policy.default)
+            @property
+            def header(self):
+                return email.message_from_string(bka.GetHeader(self.id), policy=policy.default)
             def write(self, value: email) -> None:
                 bka.SetSource(self.id, value.as_bytes())
             def jump(self) -> None:
@@ -219,7 +222,7 @@ if bka.GetVersion() >= "2.85.01":
         
         @property
         def windowhandles(self) -> tuple:
-            return bka.GetWindowHandle()
+            return bka.GetWindowHandles()
         
         @property
         def datafolder(self) -> str:
@@ -304,6 +307,12 @@ if bka.GetVersion() >= "2.85.01":
             else:
                 # API仕様通り常にTrueが返る
                 return bka.NextUnread(bshift, bctrl)
+        
+        def messagebox(self, wnd, msg: str, caption: str, type: int) -> int:
+            return bka.MessageBox(wnd, str, caption, type)
+        
+        def showmessage(self, msg) -> int:
+            return bka.MessageBox(self.windowhandles[0], str(msg), "beckpy", bka.MB_OK or bka.MB_ICONINFORMATION)
         
 else:
     raise ImportError("このライブラリは Becky! Ver.2.85.01 以上が必要です")

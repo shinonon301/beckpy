@@ -2,6 +2,10 @@ import bka
 import logger
 
 if bka.GetVersion() < "2.85.01":
+    # Becky! Ver.2.85.01より以前の場合(Becky!APIのみ使用)
+    # ・icalendarをpipで別途インストールしてください
+    #   pip install icalendar
+    # 
     # 通常は引数無しで良いと思うが、コンソールでの初期開発時は
     #   log = logger.Logger(conf={"stdout":True})
     # とすると、コンソールにログが出力されるので良いかも
@@ -23,13 +27,16 @@ if bka.GetVersion() < "2.85.01":
         exit()
     
     def ical(mailid: str):
+        # 添付ファイル付きでサイズが10MB以下のもののみ
         if (mailid != "") and ((bka.GetStatus(mailid)) & 8 != 0) and (bka.GetSize(mailid) < 10e6):
-            # 添付ファイル付きでサイズが10MB以下のもののみ
+            # emailとしてメールを取り込む
             msg = email.message_from_bytes(bka.GetSource(mailid), policy=policy.default)
+            # メールの全パートをチェック
             for part in msg.walk():
                 if part.is_multipart():
                     continue
                 elif "text/calendar" in part.get_content_type().lower():
+                    # text/calendarパートが見つかったら、icalendarとして取り込む
                     cal = Calendar.from_ical(part.get_content())
                     #log.debug(f"{cal}")
                     for component in cal.walk("VEVENT"):
@@ -39,6 +46,7 @@ if bka.GetVersion() < "2.85.01":
                         dtend = component.get("DTEND").dt
                         log.debug(summary, location, dtstart, dtend)
                         s = f"{summary} ({location})\n{dtstart.date()} {dtstart.time()}～{dtend.time()}\n\n"
+                        # icalendarで取り込んだ情報をテンポラリで現在のメールの最初に書き込む
                         bka.SetText(-2, s)
     
     def BKC_OnOpenMail(mailid: str) -> None:
@@ -50,11 +58,8 @@ if bka.GetVersion() < "2.85.01":
     
     if "bkstartup." not in __name__:
         # 開発時はこのファイルを PlugIns\beckypy\ に置き、Python Console から
-        #   import beckpy_ical
+        #   runscript("beckpy_ical.py")
         # とすることでここが実行される
-        # 変更したときは、import importlib したあとに、
-        #   importlib.reload(beckpy_ical)
-        # で再実行できる
         # 常駐実行するときはこのファイルを PlugIns\beckpy\bkstartup\ に移動する
         try:
             # ここに開発時に実行したい処理を記述
@@ -65,6 +70,10 @@ if bka.GetVersion() < "2.85.01":
             # logをcloseしないと、再実行したときにlogが増える
             log.close()
 else:
+    # Becky! Ver.2.85.01以降の場合(Beckyライブラリ使用)
+    # ・icalendarをpipで別途インストールしてください
+    #   pip install icalendar
+    #
     # 通常は引数無しで良いと思うが、コンソールでの初期開発時は
     #   log = logger.Logger(conf={"stdout":True})
     # とすると、コンソールにログが出力されるので良いかも
@@ -85,14 +94,17 @@ else:
     import Becky
     
     def ical(mail: Becky.Becky.Mail):
+        # 添付ファイル付きでサイズが10MB以下のもののみ
         if (mail.status & bka.MESSAGE_ATTACHMENT != 0) and (mail.size < 10e6):
-            # 添付ファイル付きでサイズが10MB以下のもののみ
+            # emailとしてメールを取り込む
             msg = mail.email
+            # メールの全パートをチェック
             for part in msg.walk():
                 log.debug(part.get_content_type())
                 if part.is_multipart():
                     continue
                 elif "text/calendar" in part.get_content_type().lower():
+                    # text/calendarパートが見つかったら、icalendarとして取り込む
                     cal = Calendar.from_ical(part.get_content())
                     #log.debug(f"{cal}")
                     for component in cal.walk("VEVENT"):
@@ -102,6 +114,7 @@ else:
                         dtend = component.get("DTEND").dt
                         log.debug(summary, location, dtstart, dtend)
                         s = f"{summary} ({location})\n{dtstart.date()} {dtstart.time()}～{dtend.time()}\n\n"
+                        # icalendarで取り込んだ情報をテンポラリで現在のメールの最初に書き込む
                         bka.SetText(-2, s)
     
     def BKC_OnOpenMail(mailid: str) -> None:
@@ -113,11 +126,8 @@ else:
     
     if "bkstartup." not in __name__:
         # 開発時はこのファイルを PlugIns\beckypy\ に置き、Python Console から
-        #   import beckpy_ical
+        #   runscript("beckpy_ical.py")
         # とすることでここが実行される
-        # 変更したときは、import importlib したあとに、
-        #   importlib.reload(beckpy_ical)
-        # で再実行できる
         # 常駐実行するときはこのファイルを PlugIns\beckpy\bkstartup\ に移動する
         try:
             # ここに開発時に実行したい処理を記述

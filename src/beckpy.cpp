@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <mbstring.h>
 #include <time.h>
+#include <signal.h>
 #define Py_LIMITED_API 0x030e0000
 #include <Python.h>
 #include "BeckyAPI.h"
@@ -27,7 +28,7 @@ char szIni[_MAX_PATH+2]; // Ini file to save your plugin settings.
 HANDLE bkamutex;
 int nKeyConsole = 0, nKeyRestart = 0;
 int nShiftConsole = 0, nShiftRestart = 0;
-#define MAXMODULES 16
+#define MAXMODULES 32
 typedef struct {
 	PyObject* module;
 	PyObject* OnStart;
@@ -115,14 +116,20 @@ static void PyErr_MessageBox() {
 }
 
 static PyObject* py_messagebox(PyObject* self, PyObject* args) {
+	HWND hwnd;
 	PyObject* res = NULL;
 	PyObject* msg;
 	PyObject* caption;
 	int cmd;
-	if (PyArg_ParseTuple(args, "OOi", &msg, &caption, &cmd)) {
+	if (PyArg_ParseTuple(args, "iOOi", &hwnd, &msg, &caption, &cmd)) {
 		PyObject *sjismsg = PyUnicode_AsEncodedString(msg, "cp932", "ignore");
 		PyObject *sjiscaption = PyUnicode_AsEncodedString(caption, "cp932", "ignore");
-		int result = MessageBox(0, PyBytes_AsString(sjismsg), PyBytes_AsString(sjiscaption), cmd);
+		LPCSTR lpText = PyBytes_AsString(sjismsg);
+		LPCSTR lpCaption = PyBytes_AsString(sjiscaption);
+		int result;
+		Py_BEGIN_ALLOW_THREADS
+		result = MessageBox(hwnd, lpText, lpCaption, cmd);
+		Py_END_ALLOW_THREADS
 		Py_DECREF(sjismsg);
 		Py_DECREF(sjiscaption);
 		res = PyLong_FromLong(result);
@@ -1948,6 +1955,99 @@ PyMODINIT_FUNC PyInit_BeckyAPI(void) {
 		if (PyModule_AddIntConstant(m, "BKC_FOLDER_DELETED", 3) < 0) {
 			Py_DECREF(m); return NULL;
 		}
+		if (PyModule_AddIntConstant(m, "MB_OK", MB_OK) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_OKCANCEL", MB_OKCANCEL) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_ABORTRETRYIGNORE", MB_ABORTRETRYIGNORE) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_YESNOCANCEL", MB_YESNOCANCEL) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_YESNO", MB_YESNO) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_RETRYCANCEL", MB_RETRYCANCEL) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_CANCELTRYCONTINUE", MB_CANCELTRYCONTINUE) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_ICONHAND", MB_ICONHAND) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_ICONERROR", MB_ICONERROR) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_ICONSTOP", MB_ICONSTOP) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_ICONQUESTION", MB_ICONQUESTION) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_ICONEXCLAMATION", MB_ICONEXCLAMATION) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_ICONWARNING", MB_ICONWARNING) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_ICONASTERISK", MB_ICONASTERISK) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_ICONINFORMATION", MB_ICONINFORMATION) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_DEFBUTTON1", MB_DEFBUTTON1) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_DEFBUTTON2", MB_DEFBUTTON2) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_DEFBUTTON3", MB_DEFBUTTON3) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_DEFBUTTON4", MB_DEFBUTTON4) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_APPLMODAL", MB_APPLMODAL) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_SYSTEMMODAL", MB_SYSTEMMODAL) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MB_TASKMODAL", MB_TASKMODAL) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "IDABORT", IDABORT) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "IDCANCEL", IDCANCEL) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "IDCONTINUE", IDCONTINUE) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "IDIGNORE", IDIGNORE) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "IDNO", IDNO) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "IDOK", IDOK) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "IDRETRY", IDRETRY) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "IDTRYAGAIN", IDTRYAGAIN) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "IDYES", IDYES) < 0) {
+			Py_DECREF(m); return NULL;
+		}
 	}
 	return m;
 }
@@ -2085,21 +2185,21 @@ int init_startupmodules(void)
 	for (int i = 0; i < MAXMODULES; i++) {
 		if (StartupModule[i].module) {
 			PyGILState_STATE gstate = PyGILState_Ensure();
-			StartupModule[i].OnStart = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnStart");
-			StartupModule[i].OnExit = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnExit");
-			StartupModule[i].OnMenuInit = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnMenuInit");
-			StartupModule[i].OnOpenFolder = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnOpenFolder");
-			StartupModule[i].OnOpenMail = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnOpenMail");
-			StartupModule[i].OnEveryMinute = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnEveryMinute");
-			StartupModule[i].OnOpenCompose = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnOpenCompose");
-			StartupModule[i].OnOutgoing = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnOutgoing");
-			StartupModule[i].OnKeyDispatch = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnKeyDispatch");
-			StartupModule[i].OnRetrieve = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnRetrieve");
-			StartupModule[i].OnSend = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnSend");
-			StartupModule[i].OnFinishRetrieve = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnFinishRetrieve");
-			StartupModule[i].OnDragDrop = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnDragDrop");
-			StartupModule[i].OnBeforeFilter2 = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnBeforeFilter2");
-			StartupModule[i].OnFolderChanged = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnFolderChanged");
+			if (!(StartupModule[i].OnStart = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnStart"))) PyErr_Clear();
+			if (!(StartupModule[i].OnExit = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnExit"))) PyErr_Clear();
+			if (!(StartupModule[i].OnMenuInit = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnMenuInit"))) PyErr_Clear();
+			if (!(StartupModule[i].OnOpenFolder = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnOpenFolder"))) PyErr_Clear();
+			if (!(StartupModule[i].OnOpenMail = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnOpenMail"))) PyErr_Clear();
+			if (!(StartupModule[i].OnEveryMinute = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnEveryMinute"))) PyErr_Clear();
+			if (!(StartupModule[i].OnOpenCompose = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnOpenCompose"))) PyErr_Clear();
+			if (!(StartupModule[i].OnOutgoing = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnOutgoing"))) PyErr_Clear();
+			if (!(StartupModule[i].OnKeyDispatch = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnKeyDispatch"))) PyErr_Clear();
+			if (!(StartupModule[i].OnRetrieve = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnRetrieve"))) PyErr_Clear();
+			if (!(StartupModule[i].OnSend = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnSend"))) PyErr_Clear();
+			if (!(StartupModule[i].OnFinishRetrieve = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnFinishRetrieve"))) PyErr_Clear();
+			if (!(StartupModule[i].OnDragDrop = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnDragDrop"))) PyErr_Clear();
+			if (!(StartupModule[i].OnBeforeFilter2 = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnBeforeFilter2"))) PyErr_Clear();
+			if (!(StartupModule[i].OnFolderChanged = PyObject_GetAttrString(StartupModule[i].module, "BKC_OnFolderChanged"))) PyErr_Clear();
 			PyGILState_Release(gstate);
 		}
 	}
@@ -2276,19 +2376,33 @@ BOOL APIENTRY DllMain(HANDLE hModule, DWORD	 ul_reason_for_call, LPVOID lpReserv
 	return TRUE;
 }
 
+static unsigned long g_console_tid = 0; // console スレッドの PyThreadState_GetIdent()
+BOOL WINAPI console_ctrl_handler(DWORD ctrl_type) {
+	if (ctrl_type == CTRL_C_EVENT) {
+		PyErr_SetInterruptEx(SIGINT); // メインスレッド側の SIGINT を発火
+		if (g_console_tid != 0) {
+			PyGILState_STATE gstate = PyGILState_Ensure();
+			PyThreadState_SetAsyncExc(g_console_tid, PyExc_KeyboardInterrupt);
+			PyGILState_Release(gstate);
+		}
+		return TRUE; // ここで消費し、ホスト終了を防ぐ
+	}
+	return FALSE;
+}
+
 DWORD WINAPI ConsoleThread(LPVOID lpParam)
 {
 	if (!AllocConsole()) { return 1; }
 	hwndcon = GetConsoleWindow();
-	if (hwndcon != NULL) {
-		// システムメニューを取得
+	if (hwndcon) {
 		HMENU hMenu = GetSystemMenu(hwndcon, FALSE);
-		if (hMenu != NULL) {
-			// 「閉じる (SC_CLOSE)」メニューを削除（×ボタンがグレーアウトして無効化される）
+		if (hMenu) {
 			DeleteMenu(hMenu, SC_CLOSE, MF_BYCOMMAND);
 		}
 	}
+	SetConsoleCtrlHandler(console_ctrl_handler, TRUE);
 	PyGILState_STATE gstate = PyGILState_Ensure();
+	g_console_tid = PyThread_get_thread_ident();
 	FILE *fp_in, *fp_out, *fp_err;
 	freopen_s(&fp_in,  "CONIN$",  "r", stdin);
 	freopen_s(&fp_out, "CONOUT$", "w", stdout);
@@ -2301,8 +2415,11 @@ DWORD WINAPI ConsoleThread(LPVOID lpParam)
 		"sys.stderr = open('CONOUT$', 'w')\n"
 		"try:\n"
 		"	 con = code.InteractiveConsole()\n"
-		"	 con.push(\"import os, bka, sys, importlib\")\n"
+		"	 con.push(\"import os, bka, sys, runpy\")\n"
 		"	 con.push(\"os.chdir(os.path.join(bka.GetDataFolder(), 'PlugIns', 'beckpy'))\")\n"
+		"	 con.push(\"def runscript(scriptfile: str):\")\n"
+		"	 con.push(\"    _ = runpy.run_path(os.path.join(bka.GetDataFolder(), 'PlugIns', 'beckpy', os.path.basename(scriptfile)), run_name=os.path.splitext(os.path.basename(scriptfile))[0])\")\n"
+		"	 con.push(\"\")\n"
 		"	 con.interact(banner='Becky! Internet Mail Version '+bka.GetVersion()+'\\nPython '+sys.version+'\\nWelcome to beckpy ver." BECKPY_VERSION " console. Type exit() or Ctrl-Z to close.')\n"
 		"except SystemExit:\n"
 		"	 pass\n"
@@ -2323,8 +2440,9 @@ DWORD WINAPI ConsoleThread(LPVOID lpParam)
 	freopen_s(&fp_in,  "NUL", "r", stdin);
 	freopen_s(&fp_out, "NUL", "w", stdout);
 	freopen_s(&fp_err, "NUL", "w", stderr);
-	FreeConsole();
 	PyGILState_Release(gstate);
+	SetConsoleCtrlHandler(console_ctrl_handler, FALSE);
+	FreeConsole();
 	return 0;
 }
 

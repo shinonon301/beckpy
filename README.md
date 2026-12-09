@@ -1,6 +1,7 @@
 # beckpy
 
 Python Plugin for Becky! Internet Mail Ver.2
+
 https://github.com/shinonon301/beckpy  
 https://github.com/shinonon301/beckpy/issues  
 
@@ -12,16 +13,37 @@ beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグ
 読み方は、「べっきーぱいそん」でも「べっくぱい」でも、好きに読んでください。
 
 ### ドキュメント整備中！！！
+### サンプルスクリプト募集中！！！
 
 ----------------------------------------------------------------------
 ## 特徴
 
 * Pythonを使い、Becky!のプラグインAPIをインタラクティブに操作できます
-* beckpy専用ライブラリBeckyを使用すると、もっと簡単に扱えるようになります
-* Beckyライブラリではメールを [email](https://docs.python.org/ja/3.14/library/email.html)
+* beckpy専用ライブラリであるBeckyを使用すると、もっと簡単に扱えるようになります
+* Beckyライブラリではメールを Python標準ライブラリである[email](https://docs.python.org/ja/3.14/library/email.html)
   で扱えるので、高度なメール操作が簡単に実現できます
+    - 参考として「現在のフォルダにあるメールから特定の単語が含まれるメールの件数を調べる」
+      スクリプトを PlugIns\beckypy\beckpy_count.py に示しました。
+      これは簡単すぎる例ですが、Pythonは強力な正規表現も使えますので
+      もっと凝ったことも簡単に実現できます。
+
+```python
+import Becky
+bk = Becky.Becky()
+cnt = 0
+for mail in bk.curfolder.mail:  # 現在のフォルダーの全メールを検索
+    plain_part = mail.email.get_body(preferencelist=("plain",)) # メールのPlainPartを得る
+    if plain_part:
+        if "しののん" in plain_part.get_content():  # PlainPartに"しののん"が含まれていれば
+            print(mail.sdate, mail.subject) # 送信日時と件名を表示し
+            cnt += 1 # カウンタをプラス
+print(f"総数 {cnt}件") # 最後に総件数を表示
+```
+
 * Becky! Ver.2.85.01の最新APIに対応(Beckyライブラリは最新API専用)
 * etc...
+
+
 
 ----------------------------------------------------------------------
 ## インストール
@@ -30,21 +52,44 @@ beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグ
   から、**Windows Installer (32-bit)** のリンクをクリックしてインストーラを
   ダウンロードしてください。(2026/12現在、Python 3.14.10 で開発)
     - Pythonは必ず**32bit版**を入れてください。Becky!は32bit版アプリなので
-      揃えないと動作しません
+      揃えないと動作しません。64bit版 Pythonと共存も可能ですので、怖がらずに
+      入れて問題ありません。
     - インストール時は必ず「Add Python 3.XX to PATH」にチェックを入れてください
-    - 64bit版 Pythonと共存も可能です(ライブラリ等は当然別になります)
+      (チェックを入れなくても、python3.dllとpython3xx.dllを
+      B2.exeと同じディレクトリに置いても大丈夫のはずです)
 * Becky! を終了し、beckpy-X.XX.XX.zip を解凍したファイルを、そのまま Becky! の
   データフォルダ(e.g. C:\Becky!\Yourname)の中の PlugIns フォルダの中に入れて
   ください。(ご自分で改造したスクリプトを上書きしないように注意してください)
     - Becky!のインストールディレクトリのPlugInsフォルダには、トラブル防止の
       ためにインストールしないでください。(特にデフォルトの
       C:\Program Files(x86)配下にインストールしているとき)
-  ```
-  C:\Becky!\Yourname\PlugIns\beckpy.dll
-  C:\Becky!\Yourname\PlugIns\beckpy\logger.py他
-  C:\Becky!\Yourname\PlugIns\beckpy\README.md
-  C:\Becky!\Yourname\PlugIns\beckpy\bkstartup\beckpy_sample.py
-  ```
+
+### ディレクトリ構成
+
+```
+\PlugIns … beckpy.dll本体が置かれる
+    \beckpy … スクリプトファイル、README等が置かれる。runscript()で実行するときのディレクトリ
+        \bkstartup … Becky!起動時に読み込まれてコールバックを受け取れるスクリプトが置かれる
+```
+
+* PlugIns\beckpy.dll … プラグインDLL本体
+* PlugIns\beckpy\README.md … このファイル
+* PlugIns\beckpy\beckpy.ini … beckpy INIファイル
+* PlugIns\beckpy\Becky.py … Beckyライブラリ(後述)
+* PlugIns\beckpy\logger.py … ロガースクリプト
+    - 使い方はサンプルスクリプトを参考にしてください
+* PlugIns\beckpy\beckpy_ical.py … サンプルスクリプト1
+    - 現在選択したメールに text/calendar が含まれていたら、
+      予定内容を本文の先頭にテンポラリで追記するスクリプト
+* PlugIns\beckpy\beckpy_xmailer.py … サンプルスクリプト2
+    - 選択中のメールのX-Mailerをメインウィンドウタイトルに
+      表示するスクリプト
+* PlugIns\beckpy\beckpy_count.py … サンプルスクリプト3
+    - 現在のフォルダにあるメールから特定の単語が含まれる
+      メールの件数を調べる
+* PlugIns\beckpy\bkstartup\beckpy_sample.py … コールバックサンプルスクリプト
+    - Becky!からの全コールバックを受け取りログ出力するスクリプト
+
 
 ----------------------------------------------------------------------
 ## 使用法
@@ -67,15 +112,13 @@ beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグ
   'ja'
   ```
 * 自作の Pythonスクリプトファイルは PlugIns\beckpy\myscript.py に置いて、
-  import myscript で実行してください。編集して再実行するときは、
-  importlib.reload(myscript) としてください。
+  runscript("myscript.py")で実行してください。
 * サンプルとして beckpy_ical.py という、現在選択したメールに text/calendar が
   含まれていたら、予定内容を本文の先頭にテンポラリで追記するスクリプトが入っています。
   あらかじめ Windowsのコマンドプロンプトから pip install icalendar で icalendar
   ライブラリをインストールしておいてください。そして、text/calendar
   が含まれるメール(e.g. Microsoft Teams からの会議案内メール)を開いて、
-  コンソールウィンドウから import beckpy_ical を実行すれば動作確認できます。
-  スクリプトを編集したあとは、importlib.reload(beckpy_ical) を実行してください。
+  コンソールウィンドウから runscript("beckpy_ical.py") を実行すれば動作確認できます。
     - また、PlugIns\beckpy\log に log_beckpy_ical.log というログファイルが
       できていると思います。添付の beckpy/logger.py の使い方も beckpy_ical.py
       から分かると思います。
@@ -96,7 +139,7 @@ beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグ
     - BKC_OnExitが実行されたあと、再読み込みしたBKC_OnStartが実行されます
     - ただし、Becky!自体を再起動しないと BKC_OnMenuInit(bka.BKC_MENU_MAIN,…)
       などは実行されません
-* デバッグ用として bka.MessageBox(message, caption, cmd) が使えます。
+* デバッグ用として bka.MessageBox(hwnd, message, caption, cmd) が使えます。
   Windows API の MessageBox を実行します。当然 MessageBox を閉じるまで
   スクリプトが止まるので注意してください。
 
@@ -181,7 +224,7 @@ Becky.Mail(id='XXXXXXXX.mb\\hogehoge\\?nnnnnnnn', status=mmmm, …)
 ----------------------------------------------------------------------
 ## ビルド方法
 
-* Visual Studio 2022 の Community バージョンを別途インストールしてください。
+* Visual Studio 2022 Community をインストールしてください。
   詳細はググって調べてください。
 * githubからソース一式を取得して、VS2022 の
   「x86 Native Tools Command Prompt for VS2022」を実行し、CMakeLists.txt
@@ -212,6 +255,12 @@ Becky.Mail(id='XXXXXXXX.mb\\hogehoge\\?nnnnnnnn', status=mmmm, …)
     - Becky.py:jump()やnextunread()などいくつか機能追加
     - beckpy_ical.py:若干修正
     - beckpy_sample.py:若干修正
+* Ver.0.03.00(2026/12/09)
+    - スクリプトをCtrl+Cで停止したときにB2ごと終了する問題を修正
+    - importlib.reloadではなく、runscript(スクリプトファイル名)を推奨するようにした
+    - Becky.py:若干修正＆追加
+    - beckpy_ical.py:若干修正
+    - サンプルスクリプト追加(beckpy_xmailer.py,beckpy_count.py)
 
 
 ----------------------------------------------------------------------

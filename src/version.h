@@ -1,6 +1,14 @@
 // becky バージョン定義
 //   cmakeで読み取るので最新バージョンは先に書くこと
 
+// スクリプトをCtrl+Cで停止したときにB2ごと終了する問題を修正
+// importlib.reloadではなく、runscript(スクリプトファイル名)を推奨するようにした
+// Becky.py:若干修正＆追加
+// beckpy_ical.py:若干修正
+// サンプルスクリプト追加(beckpy_xmailer.py,beckpy_count.py)
+#define BECKPY_VERSION "0.03.00"
+
+#if 0
 // Startupスクリプトを再読み込みできるようにした
 // Startupスクリプトのコールバック関数呼び出しを効率化
 // ショートカットキー設定をiniファイルから読むようにした
@@ -8,8 +16,6 @@
 // beckpy_ical.py:若干修正
 // beckpy_sample.py:若干修正
 #define BECKPY_VERSION "0.02.00"
-
-#if 0
 // Pythonスレッド整理他安定化
 // Becky便利ライブラリ(Becky.py、要Becky!2.85.01)添付
 // beckpy_icalをBecky.pyを使うバージョンも併記
