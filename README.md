@@ -2,7 +2,7 @@
 
 Python Plugin for Becky! Internet Mail Ver.2
 
-https://github.com/shinonon301/beckpy  
+https://github.com/shinonon301/beckpy/wiki
 https://github.com/shinonon301/beckpy/issues  
 
 ----------------------------------------------------------------------
