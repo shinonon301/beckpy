@@ -47,11 +47,13 @@ string(REGEX MATCH "#define[ \t]+BECKPY_VERSION[ \t\"]+([0-9\\.]+)" MATCH_LINE "
 set(BECKPY_VERSION "${CMAKE_MATCH_1}")
 message(STATUS "beckpy Version = ${BECKPY_VERSION}")
 
+file(GLOB MD_TARGET_FILES "${CMAKE_SOURCE_DIR}/*.md")
+
 add_custom_target(makezip
     DEPENDS beckpy
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/py_src" "${CMAKE_BINARY_DIR}/Release/beckpy"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/README.md" "${CMAKE_BINARY_DIR}/Release/beckpy"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/LICENSE" "${CMAKE_BINARY_DIR}/Release/beckpy"
+    COMMAND ${CMAKE_COMMAND} -E copy ${MD_TARGET_FILES} "${CMAKE_BINARY_DIR}/Release/beckpy/"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/LICENSE" "${CMAKE_BINARY_DIR}/Release/beckpy/"
     COMMAND ${CMAKE_COMMAND} -E tar "cfv" "${CMAKE_BINARY_DIR}/Release/beckpy-${BECKPY_VERSION}.zip" --format=zip
         "$<TARGET_FILE:beckpy>"
         "${CMAKE_BINARY_DIR}/Release/beckpy"

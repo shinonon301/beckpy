@@ -81,6 +81,10 @@ if bka.GetVersion() >= "2.85.01":
             level: int = -1
             count: int = -1
             unread: int = -1
+            def __new__(cls, s: str):
+                if cls is Becky.Folder and s[-4:].lower() == ".mb\\":
+                    return super().__new__(Becky.Mailbox)
+                return super().__new__(cls)
             def __init__(self, s: str):
                 if "\t" not in s:
                     if len(s) == 0:

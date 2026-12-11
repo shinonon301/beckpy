@@ -647,7 +647,7 @@ static PyObject* py_getsource(PyObject* self, PyObject* args) {
 			result = bka.GetSource(strlen(sjis) ? sjis : NULL);
 			if (sjis) bka.Free(sjis);
 			Py_END_ALLOW_THREADS
-			res = PyBytes_FromStringAndSize(result, strlen(result));
+			res = PyBytes_FromStringAndSize(result ? result : "", result ? strlen(result) : 0);
 			Py_BEGIN_ALLOW_THREADS
 			bka.Free(result);
 			Py_END_ALLOW_THREADS
@@ -924,7 +924,7 @@ static PyObject* py_compgetsource(PyObject* self, PyObject* args) {
 			Py_BEGIN_ALLOW_THREADS
 			result = bka.CompGetSource(hwnd);
 			Py_END_ALLOW_THREADS
-			res = PyBytes_FromStringAndSize(result, strlen(result));
+			res = PyBytes_FromStringAndSize(result ? result : "", result ? strlen(result) : 0);
 			Py_BEGIN_ALLOW_THREADS
 			bka.Free(result);
 			Py_END_ALLOW_THREADS
@@ -963,7 +963,7 @@ static PyObject* py_compgetheader(PyObject* self, PyObject* args) {
 			Py_BEGIN_ALLOW_THREADS
 			result = bka.CompGetHeader(hwnd);
 			Py_END_ALLOW_THREADS
-			res = PyBytes_FromStringAndSize(result, strlen(result));
+			res = PyBytes_FromStringAndSize(result ? result : "", result ? strlen(result) : 0);
 			Py_BEGIN_ALLOW_THREADS
 			bka.Free(result);
 			Py_END_ALLOW_THREADS
@@ -1115,7 +1115,7 @@ static PyObject* py_iso2022jp(PyObject* self, PyObject* args) {
 			Py_BEGIN_ALLOW_THREADS
 			dst = bka.ISO_2022_JP(src, benc);
 			Py_END_ALLOW_THREADS
-			res = PyBytes_FromStringAndSize(dst, strlen(dst));
+			res = PyBytes_FromStringAndSize(dst ? dst : "", dst ? strlen(dst) : 0);
 			Py_BEGIN_ALLOW_THREADS
 			bka.Free(dst);
 			Py_END_ALLOW_THREADS
@@ -1137,7 +1137,7 @@ static PyObject* py_iso2022kr(PyObject* self, PyObject* args) {
 			Py_BEGIN_ALLOW_THREADS
 			dst = bka.ISO_2022_KR(src, benc);
 			Py_END_ALLOW_THREADS
-			res = PyBytes_FromStringAndSize(dst, strlen(dst));
+			res = PyBytes_FromStringAndSize(dst ? dst : "", dst ? strlen(dst) : 0);
 			Py_BEGIN_ALLOW_THREADS
 			bka.Free(dst);
 			Py_END_ALLOW_THREADS
@@ -1159,7 +1159,7 @@ static PyObject* py_hzgb2312(PyObject* self, PyObject* args) {
 			Py_BEGIN_ALLOW_THREADS
 			dst = bka.HZ_GB2312(src, benc);
 			Py_END_ALLOW_THREADS
-			res = PyBytes_FromStringAndSize(dst, strlen(dst));
+			res = PyBytes_FromStringAndSize(dst ? dst : "", dst ? strlen(dst) : 0);
 			Py_BEGIN_ALLOW_THREADS
 			bka.Free(dst);
 			Py_END_ALLOW_THREADS
@@ -1181,7 +1181,7 @@ static PyObject* py_iso88592(PyObject* self, PyObject* args) {
 			Py_BEGIN_ALLOW_THREADS
 			dst = bka.ISO_8859_2(src, benc);
 			Py_END_ALLOW_THREADS
-			res = PyBytes_FromStringAndSize(dst, strlen(dst));
+			res = PyBytes_FromStringAndSize(dst ? dst : "", dst ? strlen(dst) : 0);
 			Py_BEGIN_ALLOW_THREADS
 			bka.Free(dst);
 			Py_END_ALLOW_THREADS
@@ -1203,7 +1203,7 @@ static PyObject* py_eucjp(PyObject* self, PyObject* args) {
 			Py_BEGIN_ALLOW_THREADS
 			dst = bka.EUC_JP(src, benc);
 			Py_END_ALLOW_THREADS
-			res = PyBytes_FromStringAndSize(dst, strlen(dst));
+			res = PyBytes_FromStringAndSize(dst ? dst : "", dst ? strlen(dst) : 0);
 			Py_BEGIN_ALLOW_THREADS
 			bka.Free(dst);
 			Py_END_ALLOW_THREADS
@@ -1225,7 +1225,7 @@ static PyObject* py_utf7(PyObject* self, PyObject* args) {
 			Py_BEGIN_ALLOW_THREADS
 			dst = bka.UTF_7(src, benc);
 			Py_END_ALLOW_THREADS
-			res = PyBytes_FromStringAndSize(dst, strlen(dst));
+			res = PyBytes_FromStringAndSize(dst ? dst : "", dst ? strlen(dst) : 0);
 			Py_BEGIN_ALLOW_THREADS
 			bka.Free(dst);
 			Py_END_ALLOW_THREADS
@@ -1247,7 +1247,7 @@ static PyObject* py_utf8(PyObject* self, PyObject* args) {
 			Py_BEGIN_ALLOW_THREADS
 			dst = bka.UTF_8(src, benc);
 			Py_END_ALLOW_THREADS
-			res = PyBytes_FromStringAndSize(dst, strlen(dst));
+			res = PyBytes_FromStringAndSize(dst ? dst : "", dst ? strlen(dst) : 0);
 			Py_BEGIN_ALLOW_THREADS
 			bka.Free(dst);
 			Py_END_ALLOW_THREADS
@@ -1905,6 +1905,9 @@ PyMODINIT_FUNC PyInit_BeckyAPI(void) {
 			Py_DECREF(m); return NULL;
 		}
 		if (PyModule_AddIntConstant(m, "MESSAGE_REDIRECT", MESSAGE_REDIRECT) < 0) {
+			Py_DECREF(m); return NULL;
+		}
+		if (PyModule_AddIntConstant(m, "MESSAGE_FLAGGED", 0x00001000) < 0) {
 			Py_DECREF(m); return NULL;
 		}
 		if (PyModule_AddIntConstant(m, "COMPOSE_MODE_COMPOSE1", COMPOSE_MODE_COMPOSE1) < 0) {
@@ -2790,7 +2793,7 @@ int WINAPI BKC_OnRetrieve(LPCTSTR lpMessage/* Message source*/, LPCTSTR lpMailID
 			PyGILState_STATE gstate = PyGILState_Ensure();
 			if (StartupModule[i].OnRetrieve && PyCallable_Check(StartupModule[i].OnRetrieve)) {
 				PyObject *pArgs = PyTuple_Pack(2,
-					PyBytes_FromStringAndSize(lpMessage, strlen(lpMessage)),
+					PyBytes_FromStringAndSize(lpMessage ? lpMessage : "", lpMessage ? strlen(lpMessage) : 0),
 					PyUnicode_Decode(lpMailID ? lpMailID : "", lpMailID ? strlen(lpMailID) : 0, "cp932", "ignore"));
 				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnRetrieve, pArgs);
 				Py_DECREF(pArgs);
@@ -2828,7 +2831,7 @@ int WINAPI BKC_OnSend(LPCTSTR lpMessage/* Message source */)
 			PyGILState_STATE gstate = PyGILState_Ensure();
 			if (StartupModule[i].OnSend && PyCallable_Check(StartupModule[i].OnSend)) {
 				PyObject *pArgs = PyTuple_Pack(1,
-					PyBytes_FromStringAndSize(lpMessage, strlen(lpMessage)));
+					PyBytes_FromStringAndSize(lpMessage ? lpMessage : "", lpMessage ? strlen(lpMessage) : 0));
 				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnSend, pArgs);
 				Py_DECREF(pArgs);
 				if(pValue) {
@@ -3022,7 +3025,7 @@ int WINAPI BKC_OnBeforeFilter2(LPCSTR lpMessage, LPCSTR lpMailBox, int* lpnActio
 			PyGILState_STATE gstate = PyGILState_Ensure();
 			if (StartupModule[i].OnBeforeFilter2 && PyCallable_Check(StartupModule[i].OnBeforeFilter2)) {
 				PyObject *pArgs = PyTuple_Pack(2,
-					PyBytes_FromStringAndSize(lpMessage, strlen(lpMessage)),
+					PyBytes_FromStringAndSize(lpMessage ? lpMessage : "", lpMessage ? strlen(lpMessage) : 0),
 					PyUnicode_Decode(lpMailBox ? lpMailBox : "", lpMailBox ? strlen(lpMailBox) : 0, "cp932", "ignore"));
 				PyObject *pValue = PyObject_CallObject(StartupModule[i].OnBeforeFilter2, pArgs);
 				Py_DECREF(pArgs);

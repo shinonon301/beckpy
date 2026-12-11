@@ -12,7 +12,6 @@ beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグ
 一応 MIT License としていますが、いわゆるフリーソフトとして公開します。
 読み方は、「べっきーぱいそん」でも「べっくぱい」でも、好きに読んでください。
 
-### ドキュメント整備中！！！
 ### サンプルスクリプト募集中！！！
 
 ----------------------------------------------------------------------
@@ -74,6 +73,8 @@ print(f"総数 {cnt}件") # 最後に総件数を表示
 
 * PlugIns\beckpy.dll … プラグインDLL本体
 * PlugIns\beckpy\README.md … このファイル
+* PlugIns\beckpy\Reference_API.md … BeckyAPI/Callbackリファレンス
+* PlugIns\beckpy\Reference_Library.md … Beckyライブラリのリファレンス
 * PlugIns\beckpy\beckpy.ini … beckpy INIファイル
 * PlugIns\beckpy\Becky.py … Beckyライブラリ(後述)
 * PlugIns\beckpy\logger.py … ロガースクリプト
@@ -148,77 +149,25 @@ print(f"総数 {cnt}件") # 最後に総件数を表示
 ## 専用ライブラリ(Becky.py)説明
 
 * Becky! Ver.2.85.01以上必須です
-* Under Construction...
-
-```python
->>> import Becky
->>> bk = Becky.Becky()
->>> for mailbox in bk.mailbox:
-...   print(mailbox.id)
-...
-XXXXXXXX.mb\
-XXXXXXXX.mb\
-XXXXXXXX.mb\
->>> for folder in bk.mailbox[0].folder:
-...   print(folder.name)
-...
-受信箱
-送信箱
-  :
->>> fol = bk.mailbox[0].folder[10]
->>> fol
-Becky.Folder(id='XXXXXXXX.mb\\hogehoge', name='hogehoge', type='normal', level=2, count=100, unread=0)
->>> for mail in fol:
-...   print(mail.subject)
-...
-こんにちは
-Re: こんにちは
-Re: Re: こんにちは
-    :
->>> bk.curfolder
-Becky.Folder(id='XXXXXXXX.mb\\hogehoge', name='hogehoge', type='normal', level=2, count=100, unread=0)
->>> mail = bk.curfolder.mail[0]
->>> mail
-Becky.Mail(id='XXXXXXXX.mb\\hogehoge\\?nnnnnnnn', status=mmmm, …)
->>> mail.subject
-こんにちは
->>> msg = mail.email
->>> msg
-<email.message.EmailMessage object at 0xXXXXXXXX>
->>> msg["X-Test"] = "hogehoge"
->>> mail.write(msg)
->>> bka.GetHeader(mail.id)
-'Return-Path: ～～～\r\nX-Test: hogehoge\r\n\r\n'
-```
+* PlugIns\beckpy\Reference_Library.md 参照
 
 ----------------------------------------------------------------------
 ## Becky! API説明
-
-* Under Construction...
 
 * Becky! Plug-In SDK を [Becky!のぺージ](https://www.rimarts.co.jp/becky-j.htm)
   からダウンロードして、その中にある PlugInSDK-j.txt を参照してください。
 * 基本的に同じ関数名で bka. をつければ API を呼べます。
     - BKA_GetCurrentMail() → bka.GetCurrentMail()
-* 文字列は基本的に str で、beckpy内部で cp932 に自動的に変換します。ただし、
-  メールソース系と文字コード変換系は bytes になっていますので、
-  自力で文字コードを扱ってください。(Beckyライブラリを使えばそれらを使うことは
-  基本的にないはずです)
-* Becky! Ver.2.85.01 の最新APIに対応済みです。
-    - 最新APIの ～W(WideString系)の関数名はすべて Wなしとなります。
-      e.g. BKA_GetFolderListW() → bka.GetFolderList()
-    - GetText/SetText/GetSpecifiedHeader は最新APIが使えれば完全上位互換の
-      GetTextW/SetTextW/GetSpecifiedHeaderW が自動的に使われます。
-* 既知の問題: CompSetSourceを実行すると落ちます
+* その他詳細は、PlugIns\beckpy\Reference_API.md 参照
 
 
 ----------------------------------------------------------------------
 ## Becky! Callback説明
 
-* Under Construction...
-
-* とりあえず beckpy_sample.py を参考にしてください
+* Callbackを受け取るにはスクリプトを PlugIns\beckpy\bkstartup に置いてください
+* beckpy_sample.py を参考にしてください
 * Becky!のメインメニュー→ツール→beckpy→「Startupスクリプトを再読み込み」で再読み込み可
+* その他詳細は、PlugIns\beckpy\Reference_API.md 参照
 
 
 ----------------------------------------------------------------------
@@ -261,6 +210,10 @@ Becky.Mail(id='XXXXXXXX.mb\\hogehoge\\?nnnnnnnn', status=mmmm, …)
     - Becky.py:若干修正＆追加
     - beckpy_ical.py:若干修正
     - サンプルスクリプト追加(beckpy_xmailer.py,beckpy_count.py)
+* Ver.0.03.01(2026/12/11)
+    - NULLチェック強化
+    - Becky:メールボックスIDを指定してBecky.Folderを生成したらBecky.Mailboxが返ってくるようにした
+    - API/ライブラリドキュメント強化
 
 
 ----------------------------------------------------------------------
