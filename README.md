@@ -12,6 +12,9 @@ beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグ
 一応 MIT License としていますが、いわゆるフリーソフトとして公開します。
 読み方は、「べっきーぱいそん」でも「べっくぱい」でも、好きに読んでください。
 
+[APIリファレンス](https://github.com/shinonon301/beckpy/wiki/API-Callback)  
+[ライブラリリファレンス](https://github.com/shinonon301/beckpy/wiki/Library)
+
 ### サンプルスクリプト募集中！！！
 
 ----------------------------------------------------------------------
