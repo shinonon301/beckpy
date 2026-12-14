@@ -18,7 +18,7 @@
 XXXXXXXX.mb\
 XXXXXXXX.mb\
 XXXXXXXX.mb\
->>> for folder in bk.mailbox[0].folder:
+>>> for folder in bk.mailbox[0].folders:
 ...   print(folder.name)
 ...
 受信箱
@@ -36,7 +36,7 @@ Re: Re: こんにちは
     :
 >>> bk.curfolder
 Becky.Folder(id='XXXXXXXX.mb\\hogehoge', name='hogehoge', type='normal', level=2, count=100, unread=0)
->>> mail = bk.curfolder.mail[0]
+>>> mail = bk.curfolder.mails[0]
 >>> mail
 Becky.Mail(id='XXXXXXXX.mb\\hogehoge\\?nnnnnnnn', status=mmmm, …)
 >>> mail.subject
@@ -56,7 +56,7 @@ Becky.Mail(id='XXXXXXXX.mb\\hogehoge\\?nnnnnnnn', status=mmmm, …)
 from Becky import Becky
 bk = Becky()
 cnt = 0
-for mail in bk.curfolder.mail:  # 現在のフォルダーの全メールを検索
+for mail in bk.curfolder.mails:  # 現在のフォルダーの全メールを検索
     plain_part = mail.email.get_body(preferencelist=("plain",)) # メールのPlainPartを得る
     if plain_part:
         if "しののん" in plain_part.get_content():  # PlainPartに"しののん"が含まれていれば
@@ -156,7 +156,7 @@ folder = Becky.Folder(bka.GetCurrentFolder()) ←フォルダIDからも生成�
 #### unread
 - 型 - int
 - 未読数
-#### mail
+#### mails
 - 型 - list
 - そのフォルダのメール一覧をBecky.Mailのlistで返します
 #### displayname
@@ -207,7 +207,7 @@ mailbox = Becky.Folder(bka.GetCurrentMailbox()) ←Becky.Folderでメールボ�
 #### mail
 - 型 - list
 - メール一覧(必ず空list)
-#### folder
+#### folders
 - 型 - list
 - そのメールボックスのフォルダー一覧をBecky.Folderのlistで返します
 #### displayname
@@ -247,7 +247,7 @@ mailbox = Becky.Folder(bka.GetCurrentMailbox()) ←Becky.Folderでメールボ�
 Becky自体を扱うクラスです。BeckyAPIも扱います。
 
 ### プロパティ
-#### mailbox
+#### mailboxes
 - 型 - list
 - メールボックス一覧をBecky.Mailboxのlistで返します
 #### becky_version
