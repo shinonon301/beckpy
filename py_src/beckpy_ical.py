@@ -91,9 +91,9 @@ else:
         log.error(e)
         log.close()
         exit()
-    import Becky
+    from Becky import Becky
     
-    def ical(mail: Becky.Becky.Mail):
+    def ical(mail: Becky.Mail):
         # 添付ファイル付きでサイズが10MB以下のもののみ
         if (mail.status & bka.MESSAGE_ATTACHMENT != 0) and (mail.size < 10e6):
             # emailとしてメールを取り込む
@@ -120,7 +120,7 @@ else:
     def BKC_OnOpenMail(mailid: str) -> None:
         try:
             log.debug(mailid)
-            ical(Becky.Becky.Mail(mailid))
+            ical(Becky.Mail(mailid))
         except Exception as e:
             log.error(e)
     
@@ -131,7 +131,7 @@ else:
         # 常駐実行するときはこのファイルを PlugIns\beckpy\bkstartup\ に移動する
         try:
             # ここに開発時に実行したい処理を記述
-            ical(Becky.Becky().curmail)
+            ical(Becky().curmail)
         except Exception as e:
             log.error(e)
         finally:

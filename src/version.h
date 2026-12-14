@@ -1,12 +1,16 @@
 // becky バージョン定義
 //   cmakeで読み取るので最新バージョンは先に書くこと
 
+// BeckyのUI言語が英語のときは英語でメニュー追加するようにした
+// Becky:言葉の使い方に問題があったのでいくつか非互換の変更を加えた(bk.mailbox→bk.mailboxes等)
+// Becky:その他サンプルライブラリ追加等微修正
+#define BECKPY_VERSION "0.03.02"
+
+#if 0
 // NULLチェック強化
 // Becky:メールボックスIDを指定してBecky.Folderを生成したらBecky.Mailboxが返ってくるようにした
 // API/ライブラリドキュメント強化
 #define BECKPY_VERSION "0.03.01"
-
-#if 0
 // スクリプトをCtrl+Cで停止したときにB2ごと終了する問題を修正
 // importlib.reloadではなく、runscript(スクリプトファイル名)を推奨するようにした
 // Becky.py:若干修正＆追加

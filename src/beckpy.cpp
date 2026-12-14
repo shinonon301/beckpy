@@ -26,8 +26,8 @@ PyThreadState* main_thread_state;
 HWND hwndcon;
 char szIni[_MAX_PATH+2]; // Ini file to save your plugin settings.
 HANDLE bkamutex;
-int nKeyConsole = 0, nKeyRestart = 0;
-int nShiftConsole = 0, nShiftRestart = 0;
+int nKeyConsole = 0, nKeyReload = 0;
+int nShiftConsole = 0, nShiftReload = 0;
 #define MAXMODULES 32
 typedef struct {
 	PyObject* module;
@@ -2217,7 +2217,7 @@ int WINAPI BKC_OnStart();
 }
 #endif
 
-void WINAPI RestartModuleProc(HWND hWnd, LPARAM lParam)
+void WINAPI ReloadModuleProc(HWND hWnd, LPARAM lParam)
 {
 	for (int i = 0; i < MAXMODULES; i++)
 	{
@@ -2268,7 +2268,7 @@ void read_ini(void)
 			}
 		}
 	}
-	if (GetPrivateProfileString("beckpy", "RestartKey", "", buf, sizeof(buf), szIni)) {
+	if (GetPrivateProfileString("beckpy", "ReloadKey", "", buf, sizeof(buf), szIni)) {
 		buf[255] = 0;
 		value1 = strtoul(buf, &endptr, 16);
 		while (*endptr != 0 && *endptr != ',') endptr++;
@@ -2276,8 +2276,8 @@ void read_ini(void)
 			endptr++;
 			value2 = strtoul(endptr, &endptr2, 16);
 			if (value1 > 0 && value2 >= 0) {
-				nKeyRestart = value1;
-				nShiftRestart = value2;
+				nKeyReload = value1;
+				nShiftReload = value2;
 			}
 		}
 	}
@@ -2553,9 +2553,14 @@ int WINAPI BKC_OnMenuInit(HWND hWnd, HMENU hMenu, int nType)
 			HMENU hSubMenu = GetSubMenu(hMenu, 4);
 			HMENU hBeckpyMenu = CreatePopupMenu();
 			UINT nID = bka.RegisterCommand("beckpyConsole", nType, ConsoleProc);
-			UINT nID2 = bka.RegisterCommand("beckpyRestart", nType, RestartModuleProc);
-			AppendMenu(hBeckpyMenu, MF_STRING, nID, "コンソールウィンドウを開く");
-			AppendMenu(hBeckpyMenu, MF_STRING, nID2, "Startupスクリプトを再読み込み");
+			UINT nID2 = bka.RegisterCommand("beckpyRestart", nType, ReloadModuleProc);
+			if (!bka.GetUILanguage || tolower(bka.GetUILanguage()[0]) == 'j') {
+				AppendMenu(hBeckpyMenu, MF_STRING, nID, "コンソールウィンドウを開く");
+				AppendMenu(hBeckpyMenu, MF_STRING, nID2, "Startupスクリプトを再読み込み");
+			} else {
+				AppendMenu(hBeckpyMenu, MF_STRING, nID, "Open Python Console");
+				AppendMenu(hBeckpyMenu, MF_STRING, nID2, "Reload Startup");
+			}
 			AppendMenu(hSubMenu, MF_POPUP, (UINT_PTR)hBeckpyMenu, "beckpy");
 			/* If needed, you can register the command UI update callback.
 			// Define CmdUIProc as "UINT WINAPI CmdUIProc(HWND, LPARAM)"
@@ -2749,8 +2754,8 @@ int WINAPI BKC_OnKeyDispatch(HWND hWnd, int nKey/* virtual key code */, int nShi
 	if (nKeyConsole && nKey == nKeyConsole && nShift == nShiftConsole) {
 		ConsoleProc(0, 0);
 		return 1;
-	} else if (nKeyRestart && nKey == nKeyRestart && nShift == nShiftRestart) {
-		RestartModuleProc(0, 0);
+	} else if (nKeyReload && nKey == nKeyReload && nShift == nShiftReload) {
+		ReloadModuleProc(0, 0);
 		return 1;
 	}
 	for (int i = 0; i < MAXMODULES; i++) {

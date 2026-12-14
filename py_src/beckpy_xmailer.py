@@ -2,11 +2,11 @@ import bka
 import logger
 
 if bka.GetVersion() >= "2.85.01":
-    import Becky
+    from Becky import Becky
     log = logger.Logger()
     log.info("Start")
     
-    def xmailer(mail: Becky.Becky.Mail):
+    def xmailer(mail: Becky.Mail):
         if (mail.status):
             import ctypes, re
             # メールヘッダをemail.message.EmailMessageで取り込む
@@ -20,7 +20,7 @@ if bka.GetVersion() >= "2.85.01":
                 xmailer = header["User-Agent"]
             elif header["X-OriginatorOrg"]:
                 xmailer = header["X-OriginatorOrg"]
-            bk = Becky.Becky()
+            bk = Becky()
             # メインウィンドウのHWNDを得る
             wnd = bk.windowhandles[0]
             # WindowsAPI を使うために user32 を得る
@@ -49,7 +49,7 @@ if bka.GetVersion() >= "2.85.01":
         # このスクリプトをbkstartupに置くと、メールを開くたびにここが実行される
         try:
             log.debug(mailid)
-            xmailer(Becky.Becky.Mail(mailid))
+            xmailer(Becky.Mail(mailid))
         except Exception as e:
             log.error(e)
     
@@ -60,7 +60,7 @@ if bka.GetVersion() >= "2.85.01":
         # 常駐実行するときはこのファイルを PlugIns\beckpy\bkstartup\ に移動する
         try:
             # ここに開発時に実行したい処理を記述
-            xmailer(Becky.Becky().curmail)
+            xmailer(Becky().curmail)
         except Exception as e:
             log.error(e)
         finally:

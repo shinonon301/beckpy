@@ -12,22 +12,22 @@
 ```python
 >>> from Becky import Becky
 >>> bk = Becky()
->>> for mailbox in bk.mailbox:
+>>> for mailbox in bk.mailboxes:
 ...   print(mailbox.id)
 ...
 XXXXXXXX.mb\
 XXXXXXXX.mb\
 XXXXXXXX.mb\
->>> for folder in bk.mailbox[0].folder:
+>>> for folder in bk.mailboxes[0].folders:
 ...   print(folder.name)
 ...
 受信箱
 送信箱
   :
->>> fol = bk.mailbox[0].folder[10]
+>>> fol = bk.mailboxes[0].folders[10]
 >>> fol
 Becky.Folder(id='XXXXXXXX.mb\\hogehoge', name='hogehoge', type='normal', level=2, count=100, unread=0)
->>> for mail in fol:
+>>> for mail in fol.mails:
 ...   print(mail.subject)
 ...
 こんにちは
@@ -36,7 +36,7 @@ Re: Re: こんにちは
     :
 >>> bk.curfolder
 Becky.Folder(id='XXXXXXXX.mb\\hogehoge', name='hogehoge', type='normal', level=2, count=100, unread=0)
->>> mail = bk.curfolder.mail[0]
+>>> mail = bk.curfolder.mails[0]
 >>> mail
 Becky.Mail(id='XXXXXXXX.mb\\hogehoge\\?nnnnnnnn', status=mmmm, …)
 >>> mail.subject
@@ -56,10 +56,10 @@ Becky.Mail(id='XXXXXXXX.mb\\hogehoge\\?nnnnnnnn', status=mmmm, …)
 from Becky import Becky
 bk = Becky()
 cnt = 0
-for mail in bk.curfolder.mail:  # 現在のフォルダーの全メールを検索
+for mail in bk.curfolder.mails:  # 現在のフォルダーの全メールを検索
     plain_part = mail.email.get_body(preferencelist=("plain",)) # メールのPlainPartを得る
     if plain_part:
-        if "しののん" in plain_part.get_content():  # PlainPartに"しののん"が含まれていれば
+        if "よろしく" in plain_part.get_content():  # PlainPartに"よろしく"が含まれていれば
             print(mail.sdate, mail.subject) # 送信日時と件名を表示し
             cnt += 1 # カウンタをプラス
 print(f"総数 {cnt}件") # 最後に総件数を表示
@@ -156,7 +156,7 @@ folder = Becky.Folder(bka.GetCurrentFolder()) ←フォルダIDからも生成�
 #### unread
 - 型 - int
 - 未読数
-#### mail
+#### mails
 - 型 - list
 - そのフォルダのメール一覧をBecky.Mailのlistで返します
 #### displayname
@@ -207,7 +207,7 @@ mailbox = Becky.Folder(bka.GetCurrentMailbox()) ←Becky.Folderでメールボ�
 #### mail
 - 型 - list
 - メール一覧(必ず空list)
-#### folder
+#### folders
 - 型 - list
 - そのメールボックスのフォルダー一覧をBecky.Folderのlistで返します
 #### displayname
@@ -247,7 +247,7 @@ mailbox = Becky.Folder(bka.GetCurrentMailbox()) ←Becky.Folderでメールボ�
 Becky自体を扱うクラスです。BeckyAPIも扱います。
 
 ### プロパティ
-#### mailbox
+#### mailboxes
 - 型 - list
 - メールボックス一覧をBecky.Mailboxのlistで返します
 #### becky_version
@@ -272,6 +272,9 @@ Becky自体を扱うクラスです。BeckyAPIも扱います。
 #### uilanguage
 - 型 - str
 - BeckyAPI GetUILanguage()を返します
+#### uijp
+- 型 - bool
+- BeckyAPI GetUILanguage()が"ja"ならTrue
 #### curmailbox
 - 型 - Becky.Mailbox
 - 現在のメールボックスを返します。セットすると現在のメールボックスを変更します
@@ -315,6 +318,7 @@ Becky自体を扱うクラスです。BeckyAPIも扱います。
     - value - 飛び先
 - 説明
     - valueで示すメールボックス/フォルダ/メールにジャンプします(Becky.MailなどのクラスでもメールID等でも可)
+    - 例: m = bk.curmail のとき、bk.jump(m) と m.jump() と bk.jump(m.id) は全て同じ動作になる(メールボックスでもフォルダでも)
 #### nextunread(bshift: bool, bctrl: bool) -> bool
 - 引数
     - bshift - 正順(False)、逆順(True)

@@ -117,7 +117,7 @@ if bka.GetVersion() >= "2.85.01":
                 else:
                     raise ValueError
             @property
-            def mail(self) -> list:
+            def mails(self) -> list:
                 mail = []
                 for s in bka.GetMailList(self.id, 0).split("\n"):
                     if len(s.strip()) > 0:
@@ -134,7 +134,7 @@ if bka.GetVersion() >= "2.85.01":
             def __init__(self, s: str):
                 super().__init__(s)
             @property
-            def folder(self) -> list:
+            def folders(self) -> list:
                 fol = []
                 for s in bka.GetFolderList(self.id).split("\n"):
                     if len(s.strip()) > 0:
@@ -201,7 +201,7 @@ if bka.GetVersion() >= "2.85.01":
             self.log.close()
         
         @property
-        def mailbox(self) -> list:
+        def mailboxes(self) -> list:
             mb = []
             for s in bka.GetFolderList("").split("\n"):
                 if len(s.strip()) > 0:
@@ -249,6 +249,10 @@ if bka.GetVersion() >= "2.85.01":
         def uilanguage(self) -> str:
             return bka.GetUILanguage()
         
+        @property
+        def uijp(self) -> bool:
+            return bka.GetUILanguage() == "ja"
+        
         def dpi(self, hwnd: int = 0) -> int:
             return bka.GetDpi(hwnd)
         
@@ -286,7 +290,7 @@ if bka.GetVersion() >= "2.85.01":
             bka.SetCurrentMail(value.id)
         
         def jump(self, value) -> None:
-            self.log.debug(type(value), value)
+            #self.log.debug(type(value), value)
             if type(value) == str:
                 if "?" not in value:
                     if value[-4:].lower() == ".mb\\":
