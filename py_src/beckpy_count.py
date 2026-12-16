@@ -1,3 +1,8 @@
+# メール集計サンプルスクリプト
+# 現在のフォルダーから特定の単語が含まれる
+# メールの件数を返すスクリプト
+#   2026/12 shinonon
+
 from Becky import Becky
 bk = Becky()
 cnt = 0

@@ -1,3 +1,7 @@
+# beckpyからWindows APIを操作するサンプルスクリプト
+# X-MailerヘッダをBecky!ウィンドウタイトルに書く
+#   2026/12 shinonon
+
 import bka
 import logger
 

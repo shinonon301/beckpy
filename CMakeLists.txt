@@ -14,6 +14,8 @@ project(beckpy LANGUAGES CXX)
 
 add_library(beckpy SHARED
     src/beckpy.cpp
+    src/pyapi.cpp
+    src/pycallback.cpp
     src/BeckyAPI.cpp
     src/BkCommon.cpp
     src/beckpy.def

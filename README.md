@@ -26,7 +26,7 @@ beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグ
   で扱えるので、高度なメール操作が簡単に実現できます
 * Python標準ライブラリの tkinter を使えば、簡単な GUI も作成可能です
     - 参考として「現在のフォルダにあるメールから特定の単語が含まれるメールの件数を調べる」
-      スクリプトを PlugIns\beckypy\beckpy_count.py に示しました。
+      スクリプトを PlugIns\beckypy\beckpy_count.py に用意しました。
       tkinterを使用した GUI バージョンの beckpy_count_gui.py も用意しました。
       これは簡単すぎる例ですが、Pythonは強力な正規表現も使えますので
       もっと凝ったことも簡単に実現できます。
@@ -229,6 +229,14 @@ print(f"総数 {cnt}件") # 最後に総件数を表示
     - BeckyのUI言語が英語のときは英語でメニュー追加するようにした
     - Becky:言葉の使い方に問題があったのでいくつか非互換の変更を加えた(bk.mailbox→bk.mailboxes等)
     - Becky:その他サンプルライブラリ追加等微修正
+* Ver.0.10.00(2026/12/16)
+    - BeckyAPI RegisterCommandとRegisterUICallbackを実装
+    - サンプルスクリプト(beckpy_menusample.py)も追加
+    - ソースコードをmain/api/callbackに分割して整理
+    - bkstartup中のスクリプト数をメモリが許す限り無限とした
+    - APIの引数にデフォルト省略をいくつか追加(ドキュメント参照)
+    - beckpy API startup()/reloadstartup()/callback()/uicallback()を追加
+    - サンプルスクリプトの先頭に機能コメントを追加(伏線)
 
 
 ----------------------------------------------------------------------

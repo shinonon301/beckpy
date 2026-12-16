@@ -1,3 +1,9 @@
+# まずはスクリプトの動作から確認してコールバック
+# 動作に拡張できるようにするサンプルスクリプト
+# メールに text/calendar が含まれていたら、予定名日時等を
+# メール先頭にテンポラリで表示する
+#   2026/12 shinonon
+
 import bka
 import logger
 
@@ -9,9 +15,6 @@ if bka.GetVersion() < "2.85.01":
     # 通常は引数無しで良いと思うが、コンソールでの初期開発時は
     #   log = logger.Logger(conf={"stdout":True})
     # とすると、コンソールにログが出力されるので良いかも
-    # また、ログファイルは PowerShell から以下を実行すると、
-    # Linuxのようにtailできる
-    #   Get-Content ./log_beckpy_ical.log -Wait -Tail 10 -Encoding utf8
     import email
     from email import policy
     log = logger.Logger()
@@ -77,9 +80,6 @@ else:
     # 通常は引数無しで良いと思うが、コンソールでの初期開発時は
     #   log = logger.Logger(conf={"stdout":True})
     # とすると、コンソールにログが出力されるので良いかも
-    # また、ログファイルは PowerShell から以下を実行すると、
-    # Linuxのようにtailできる
-    #   Get-Content ./log_beckpy_ical.log -Wait -Tail 10 -Encoding utf8
     log = logger.Logger()
     log.info("Start")
     try:

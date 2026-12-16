@@ -1,3 +1,7 @@
+# beckpy 専用 Becky API ラッパーライブラリ
+# 使い方は https://github.com/shinonon301/beckpy/wiki/Library 参照
+#   2026/12 shinonon
+
 import bka
 import logger
 import os

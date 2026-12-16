@@ -1,3 +1,15 @@
+# Becky コードバックサンプルスクリプト
+# bkstartupフォルダに置くこと
+# すべてのコールバックを受信し、logに出力するだけ
+#   2026/12 shinonon
+# Tips:
+#   エクスプローラで shell:sendto を開いて、右クリックからショートカットを作成し、
+#     リンク先：powershell.exe -NoExit Get-Content -Wait -Tail 10 -Encoding UTF8 -Path
+#     ショーカット名：tail
+#   として、エクスプローラの PlugIns\beckpy\log\log_bkstartup.beckpy_sample.log
+#   を、右クリック→送る→tailとすると、logファイルをリアルタイムに確認できます
+
+
 import bka
 import logger
 

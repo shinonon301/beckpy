@@ -59,11 +59,67 @@ PlugInSDK-j.txt を参照してください。Hogehoge() という API は bka.H
 - 説明
     - Becky! の主なウィンドウのハンドルを取り出します。
 
-#### bka.RegisterCommand()
-- 未実装。実装方法検討中(というか絶賛悩み中)
+#### bka.RegisterCommand(comment: str, target: int, callback: Callable[[int, int], None]) -> int
+- 引数
+    - comment(str) - コマンドの短い説明
+    - target(int) - コマンドを実行する場所
+        - bka.BKC_MENU_MAIN - メインウィンドウのメニューバー
+        - bka.BKC_MENU_LISTVIEW - リストビューの右クリックメニュー
+        - bka.BKC_MENU_TREEVIEW - ツリービューの右クリックメニュー
+        - bka.BKC_MENU_MSGVIEW - メッセージビューの右クリックメニュー
+        - bka.BKC_MENU_MSGEDIT - 編集できる状態のメッセージビューの右クリックメニュー
+        - bka.BKC_MENU_TASKTRAY - 通知領域（タスクトレイ）のアイコンのメニュー
+        - bka.BKC_MENU_COMPOSE - 作成ウィンドウのメニューバー
+        - bka.BKC_MENU_COMPEDIT - 作成ウィンドウのエディターの右クリックメニュー
+        - bka.BKC_MENU_COMPREF - 作成ウィンドウの参照ビューの右クリックメニュー
+    - callback - コールバック関数
+        - 以下の形式の関数
+        ```python
+        def cmdcallback(hwnd: int, lparam: int) -> None:
+        ```
+            - hwnd - 呼び出したウィンドウハンドル
+            - lparam - 下位ワードはメニューのコマンド ID です。上位ワードは予約。
+- 戻り値
+    - メニューのコマンド ID。これを使ってメニューにコマンドを足します
+- 説明
+    - 同じコールバック関数を、別々のメニューのコマンド ID に登録できます。
+      コールバックが呼ばれたら、lParam の下位ワードを見て、どのコマンドが
+      実行されたかを判断してください。
+    - BeckyAPI とは違い、comment と target が同じなら、beckpy
+      内部で同じコマンドIDを返します。
+      なので、動的にコールバック先を変更するようなプログラムは
+      しないようにしてください。
 
-#### bka.RegisterUICallback()
-- 未実装。実装方法検討中(というか絶賛悩み中)
+#### bka.RegisterUICallback(id: int, callback: Callable[[int, int], int]) -> int
+- 引数
+    - id(int) - メニューのコマンド ID
+    - callback - コールバック関数
+        - 以下の形式の関数
+        ```python
+        def uicallback(hwnd: int, lparam: int) -> int:
+        ```
+            - hwnd - 呼び出したウィンドウハンドル
+            - lparam - 下位ワードはメニューのコマンド ID です。上位ワードは予約。
+        - 戻り値には、次のフラグを組み合わせて返します。
+            - bka.BKMENU_CMDUI_DISABLED - メニュー項目を灰色にし、コマンドは呼ばれません。
+            - bka.BKMENU_CMDUI_CHECKED - メニュー項目にチェックを付けます。
+- 戻り値
+    - 成功 - 渡したメニューのコマンド ID
+    - 失敗 - 0xffffffff:メニューのコマンド ID が正しくない
+- 説明
+    - 同じコールバック関数を、別々のメニューのコマンド ID に登録できます。
+      コールバックが呼ばれたら、lParam の下位ワードを見て、どのメニュー
+      項目の更新かを判断してください。
+    - CmdUIProc の例：
+    ```python
+    def uicallback(hwnd: int, lparam: int) -> int:
+        result = 0;
+        if """メニュー項目を無効にしたいとき""":
+            result += bka.BKMENU_CMDUI_DISABLED
+        if """メニュー項目にチェックを付けたいとき""":
+            result += bka.BKMENU_CMDUI_CHECKED
+        return result
+    ```
 
 #### bka.GetDataFolder() -> str
 - 引数
@@ -85,7 +141,7 @@ PlugInSDK-j.txt を参照してください。Hogehoge() という API は bka.H
       Becky! は終了するときに、ここのファイルを自動的に削除します
       （ただし、自分で削除するほうが常に望ましいです）
 
-#### bka.GetTempFileName(ext: str) -> str
+#### bka.GetTempFileName(ext: str = 'tmp') -> str
 - 引数
     - ext(str) - 作りたい一時ファイルの拡張子
 - 戻り値
@@ -108,7 +164,7 @@ PlugInSDK-j.txt を参照してください。Hogehoge() という API は bka.H
 - 説明
     - 対象のウィンドウのステータスバーに、指定した文字列を表示します。
 
-#### bka.Connect(bConnect: bool) -> bool
+#### bka.Connect(bConnect: bool = True) -> bool
 - 引数
     - bConnect - Trueでインターネットに接続、False で切断
 - 戻り値
@@ -139,7 +195,7 @@ PlugInSDK-j.txt を参照してください。Hogehoge() という API は bka.H
 - 互換性
     - Becky! Ver.2.85.01 以降
 
-#### bka.GetDpi(wnd: int) -> int
+#### bka.GetDpi(wnd: int = 0) -> int
 - 引数
     - wnd - ウィンドウハンドル。0でもかまいません。
 - 戻り値
@@ -168,6 +224,45 @@ bka.MessageBox(0, "処理終了", "beckpy", bka.MB_ICONINFORMATION or bka.MB_OK)
 ```
 - 戻り値
     - どう閉じられたか(bka.IDOK等で判定できます)
+
+#### bka.startup() -> dict
+- BeckyAPIではありませんが、beckpy内部のbkstartupフォルダ内のスクリプト読み込み状況を返します
+- 戻り値
+    - "モジュール名": ["読み込まれたコールバック関数名"のlist] 形式の dict
+    - デフォルトインストール時の bkstartup に beckpy_sample.py
+      だけがあるときの戻り値は以下になります
+      (beckpy_sample.pyは全てのコールバックを備えているため)
+    ```
+    {'bkstartup.beckpy_sample': ['BKC_OnStart', 'BKC_OnExit', 'BKC_OnMenuInit', 'BKC_OnOpenFolder', 'BKC_OnOpenMail', 'BKC_OnEveryMinute', 'BKC_OnOpenCompose', 'BKC_OnOutgoing', 'BKC_OnKeyDispatch', 'BKC_OnRetrieve', 'BKC_OnSend', 'BKC_OnFinishRetrieve', 'BKC_OnDragDrop', 'BKC_OnBeforeFilter2', 'BKC_OnFolderChanged']}
+    ```
+    - この戻り値を変更してもstartupスクリプト実行には影響しません
+
+#### bka.reloadstartup(name: str = "") -> bool
+- BeckyAPIではありませんが、beckpy内部のbkstartupスクリプトの再読み込みを行います
+- 引数
+    - name - モジュール名
+        - 再読込するモジュール名
+          空文字や省略なら、全モジュールを再読み込み
+          (メニューの「Startupスクリプトを再読み込み」と同じ)
+- 戻り値
+    - True - 再読み込み成功
+    - False - 再読み込み失敗(または該当するモジュール名なし)
+
+#### bka.callback() -> list
+- BeckyAPIではありませんが、beckpy内部のbka.RegisterCommand()の登録状況を返します
+- 戻り値
+    - [[コマンドID, target, コマンドの短い説明]のlist]
+        - コマンドID - RegisterCommandで戻ってきたコマンドID
+        - target - RegisterCommandするときに指定したtarget
+        - コマンドの短い説明 - RegisterCommandするときに指定したcomment
+    - この戻り値を変更してもコマンドコールバック動作には影響しません
+
+#### bka.uicallback() -> list
+- BeckyAPIではありませんが、beckpy内部のbka.RegisterUICallback()の登録状況を返します
+- 戻り値
+    - [コマンドIDのlist]
+    - 
+    - この戻り値を変更してもコマンドUIコールバック動作には影響しません
 
 
 ### メールボックス管理系
@@ -214,7 +309,7 @@ bka.MessageBox(0, "処理終了", "beckpy", bka.MB_ICONINFORMATION or bka.MB_OK)
     - フォルダーの ID を表示名に変換します。
     - 例：XXXXXXXX.mb\!!!!Inbox\ --> [Mailbox1]受信箱
 
-#### bka.GetFolderList(mailbox: str) -> str
+#### bka.GetFolderList(mailbox: str = '') -> str
 - 引数
     - mailbox - メールボックスの ID、または空文字
 - 戻り値
@@ -312,7 +407,7 @@ bka.MessageBox(0, "処理終了", "beckpy", bka.MB_ICONINFORMATION or bka.MB_OK)
     bka.AppendMessage(folder, b"From: me\r\nTo: you\r\n\r\nThis is a test.\r\n")
     ```
 
-#### bka.NextUnread(shift: bool, ctrl: bool) -> bool
+#### bka.NextUnread(shift: bool = False, ctrl: bool = False) -> bool
 - 引数
     - shift - True なら、今のメールを上にスクロールします。Shift+Space キーを押したときと同じです。
     - ctrl - True なら、今のメールを既読にして、すぐに次の未読のメールを表示します。Ctrl+Space キーを押したときと同じです。
@@ -323,7 +418,7 @@ bka.MessageBox(0, "処理終了", "beckpy", bka.MB_ICONINFORMATION or bka.MB_OK)
 - 互換性
     - Becky! Ver.2.05 以降
 
-#### bka.MoveMessages(folder: str, mailset: str, copy: bool) -> int
+#### bka.MoveMessages(folder: str, mailset: str, copy: bool = False) -> int
 - 引数
     - folder - メールの移動先のフォルダーの ID
     - mailset - 1 つ以上のメールの ID（"|" で区切る）
@@ -336,7 +431,7 @@ bka.MessageBox(0, "処理終了", "beckpy", bka.MB_ICONINFORMATION or bka.MB_OK)
 - 互換性
     - Becky! Ver.2.50 以降
 
-#### bka.MoveSelectedMessages(folder: str, copy: bool) -> bool
+#### bka.MoveSelectedMessages(folder: str, copy: bool = False) -> bool
 - 引数
     - folder - メールの移動先のフォルダーの ID
     - copy - True なら、移動せずにコピーします。
@@ -358,7 +453,7 @@ bka.MessageBox(0, "処理終了", "beckpy", bka.MB_ICONINFORMATION or bka.MB_OK)
         - bka.MESSAGE_PARTIAL(0x00000100) message/partial のメールの一部
         - bka.MESSAGE_REDIRECT(0x00000200) リダイレクトされたメール（Resent- のヘッダーがある）
 
-#### bka.SetStatus(mail: str, iset: int, ireset: int) -> int
+#### bka.SetStatus(mail: str, iset: int = 0, ireset: int = 0) -> int
 - 引数
     - mail - メールの ID
     - iset - 付ける状態のフラグ
@@ -484,7 +579,7 @@ bka.MessageBox(0, "処理終了", "beckpy", bka.MB_ICONINFORMATION or bka.MB_OK)
       上の関数と違い、今のメールにしか使えません
     - Becky! Ver.2.85.01 以降では、内部で自動的に完全上位互換の BKA_GetTextW が使われます
 
-#### bka.GetSelectedText(wnd: int) -> str
+#### bka.GetSelectedText(wnd: int = 0) -> str
 - 引数
     - wnd - 予約されています。0を指定してください。
 - 戻り値
@@ -521,7 +616,7 @@ bka.MessageBox(0, "処理終了", "beckpy", bka.MB_ICONINFORMATION or bka.MB_OK)
     - 今のメールの本文を設定します。
     - Becky! Ver.2.85.01 以降では、内部で自動的に完全上位互換の BKA_SetTextW が使われます
 
-#### bka.GetMailList(folder: str, flag: int) -> None
+#### bka.GetMailList(folder: str, flag: int = 0) -> None
 - 引数
     - folder - フォルダーのID
     - flag - 予約。0 を渡してください。
@@ -548,7 +643,7 @@ bka.MessageBox(0, "処理終了", "beckpy", bka.MB_ICONINFORMATION or bka.MB_OK)
 - 互換性
     - Becky! Ver.2.85.01 以降
 
-#### bka.SelectText(text: str, index: int, flag: int) -> bool
+#### bka.SelectText(text: str, index: int = 0, flag: int = 0) -> bool
 - 引数
     - text - 探す文字列
     - index - 何番目の一致を選ぶか。0 が最初の一致です。
@@ -590,7 +685,7 @@ bka.MessageBox(0, "処理終了", "beckpy", bka.MB_ICONINFORMATION or bka.MB_OK)
 - 互換性
     - Becky! Ver.2.85.01 以降
 
-#### bka.SetColorLabel(mail: str, color: int) -> bool
+#### bka.SetColorLabel(mail: str, color: int = 0) -> bool
 - 引数
     - mail - メールのID
     - color - カラーラベル（COLORREF）。0 で外します。
@@ -876,7 +971,7 @@ bka.MessageBox(0, "処理終了", "beckpy", bka.MB_ICONINFORMATION or bka.MB_OK)
     - メールアドレスを整え、アドレスのグループを展開します。
     - 例:
   ```python
-  addr = bka.SerializeRcpts("mail@address, @\"Group1\"");
+  addr = bka.SerializeRcpts("mail@address, @\"Group1\"")
   -->
   mail@address,
    member1@of.group1

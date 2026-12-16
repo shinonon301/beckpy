@@ -1,3 +1,9 @@
+# メール集計サンプルスクリプトGUI版
+# 現在のフォルダーから特定の単語が含まれる
+# メールの件数を返し、メールを一覧から選択して
+# ジャンプできるようにするスクリプト
+#   2026/12 shinonon
+
 import bka
 if bka.GetVersion() >= "2.85.01":
     from Becky import Becky

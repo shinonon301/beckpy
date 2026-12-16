@@ -1,5 +1,10 @@
 #!/usr/bin/python3
 # -*- coding: utf-8 -*-
+# beckpy logger ライブラリ
+# 使い方は他のスクリプト参照
+# logファイルは PlugIns/beckpy/log フォルダに書き出されます
+#   2026/12 shinonon
+
 
 from logging import Formatter, handlers, StreamHandler, getLogger, DEBUG, INFO, WARN
 import inspect

@@ -1,12 +1,20 @@
 // becky バージョン定義
 //   cmakeで読み取るので最新バージョンは先に書くこと
 
+// BeckyAPI RegisterCommandとRegisterUICallbackを実装
+// サンプルスクリプト(beckpy_menusample.py)も追加
+// ソースコードをmain/api/callbackに分割して整理
+// bkstartup中のスクリプト数をメモリが許す限り無限とした
+// APIの引数にデフォルト省略をいくつか追加(ドキュメント参照)
+// beckpy API startup()/reloadstartup()/callback()/uicallback()を追加
+// サンプルスクリプトの先頭に機能コメントを追加(伏線)
+#define BECKPY_VERSION "0.10.00"
+
+#if 0
 // BeckyのUI言語が英語のときは英語でメニュー追加するようにした
 // Becky:言葉の使い方に問題があったのでいくつか非互換の変更を加えた(bk.mailbox→bk.mailboxes等)
 // Becky:その他サンプルライブラリ追加等微修正
 #define BECKPY_VERSION "0.03.02"
-
-#if 0
 // NULLチェック強化
 // Becky:メールボックスIDを指定してBecky.Folderを生成したらBecky.Mailboxが返ってくるようにした
 // API/ライブラリドキュメント強化
