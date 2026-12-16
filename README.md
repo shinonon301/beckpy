@@ -11,6 +11,8 @@ https://github.com/shinonon301/beckpy/issues
 beckpy とは Becky! Ver.2 を Python で操作できるようにするプラグインです。
 一応 MIT License としていますが、いわゆるフリーソフトとして公開します。
 読み方は、「べっきーぱいそん」でも「べっくぱい」でも、好きに読んでください。
+これで、Becky!を使っているときの皆さんのちょっとした自動化、メール集計などに
+お役立ていただけると幸いです。
 
 [APIリファレンス](https://github.com/shinonon301/beckpy/wiki/API-Callback)  
 [ライブラリリファレンス](https://github.com/shinonon301/beckpy/wiki/Library)
