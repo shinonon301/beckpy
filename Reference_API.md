@@ -839,7 +839,7 @@ bka.MessageBox(0, "処理終了", "beckpy", bka.MB_ICONINFORMATION or bka.MB_OK)
 - 互換性
     - Becky! Ver.2.85.01 以降
 
-#### bka.CompReplaceSelection(wnd: int, text: str, flag: int) -> str
+#### bka.CompReplaceSelection(wnd: int, text: str, flag: int) -> bool
 - 引数
     - wnd - 作成ウィンドウのハンドル
     - text - 入れる文字列
@@ -850,7 +850,7 @@ bka.MessageBox(0, "処理終了", "beckpy", bka.MB_ICONINFORMATION or bka.MB_OK)
       作成画面が見つからないとき、読み取り専用のとき、テキストのエディター
       で矩形選択をしているときは FALSE。
 - 説明
-    - 作成中のメールで選んでいる文字列を lpText で置き換えます。
+    - 作成中のメールで選んでいる文字列を text で置き換えます。
       選んでいなければ、カーソルの位置に入れます。
       テキストのエディターでも HTML のエディターでも使えます。
       改行は CRLF でも LF でもかまいません。

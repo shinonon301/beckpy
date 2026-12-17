@@ -13,7 +13,6 @@ from datetime import datetime
 if bka.GetVersion() >= "2.85.01":
     class Becky:
 
-
         @dataclass
         class Mail:
             #メールID <TAB> 状態 <TAB> 送信日時 <TAB> 受信日時 <TAB> サイズ
@@ -24,7 +23,6 @@ if bka.GetVersion() >= "2.85.01":
             # メールIDから生成したときはrdateはセットされない
             rdate: datetime = datetime.fromtimestamp(0)
             size: int = 0xffffffff
-            color: int = 0
             subject: str = ""
             frm: str = ""
             to: str = ""
@@ -54,7 +52,7 @@ if bka.GetVersion() >= "2.85.01":
                     self.sdate = datetime.fromtimestamp(int(a[2]))
                     self.rdate = datetime.fromtimestamp(int(a[3]))
                     self.size = int(a[4])
-                    self.color = int(a[5], 16)
+                    #self.color = int(a[5], 16)
                     self.subject = a[6]
                     self.frm = a[7]
                     self.to = a[8]
@@ -63,17 +61,44 @@ if bka.GetVersion() >= "2.85.01":
                     self.status = bka.GetStatus(s)
                     self.size = bka.GetSize(s)
                 else:
-                    raise ValueError
+                    raise ValueError(f"Not Mail info ({s})");
             @property
-            def email(self):
+            def email(self) -> email.message.EmailMessage:
                 return email.message_from_bytes(bka.GetSource(self.id), policy=policy.default)
             @property
-            def header(self):
+            def header(self) -> email.message.EmailMessage:
                 return email.message_from_string(bka.GetHeader(self.id), policy=policy.default)
             def write(self, value: email) -> None:
                 bka.SetSource(self.id, value.as_bytes())
             def jump(self) -> None:
                 bka.SetCurrentMail(self.id)
+            def setsel(self, sel: bool) -> None:
+                bka.SetSel(self.id, sel)
+            def processmail(self, action: int, param: str) -> None:
+                bka.ProcessMail(self.id, action, param)
+            @property
+            def charset(self) -> tuple:
+                return bka.GetCharSet(self.id)
+            @property
+            def color(self) -> int:
+                return bka.GetColorLabel(self.id)
+            @color.setter
+            def color(self, value: int) -> bool:
+                return bka.SetColorLabel(self.id, value)
+            def setstatus(self, iset: int = 0, ireset: int = 0) -> int:
+                return bka.SetStatus(self.id, iset, ireset)
+            @property
+            def flag(self) -> bool:
+                return (self.status & bka.MESSAGE_FLAGGED) != 0
+            @flag.setter
+            def flag(self, value: bool) -> bool:
+                return bka.SetFlag(self.id, value)
+            @property
+            def folder(self) -> Becky.Folder:
+                return Becky.Folder(self.id[0:self.id.index("?")])
+            @property
+            def datadir(self) -> str:
+                return os.path.normpath(os.path.join(bka.GetDataFolder(), self.id[0:self.id.index("?")]))
 
 
         @dataclass
@@ -119,7 +144,7 @@ if bka.GetVersion() >= "2.85.01":
                     self.count = int(a[4])
                     self.unread = int(a[5])
                 else:
-                    raise ValueError
+                    raise ValueError(f"Not Folder info ({s})");
             @property
             def mails(self) -> list:
                 mail = []
@@ -132,6 +157,22 @@ if bka.GetVersion() >= "2.85.01":
                 return bka.GetFolderDisplayName(self.id)
             def jump(self) -> None:
                 bka.SetCurrentFolder(self.id)
+            def appendmessage(self, mail) -> bool:
+                if isinstance(mail, bytes):
+                    return bka.AppendMessage(self.id, mail)
+                elif isinstance(mail, mail):
+                    return bka.AppendMessage(self.id, mail.as_bytes())
+                elif isinstance(mail, Becky.Mail):
+                    return bka.AppendMessage(self.id, mail.email.as_bytes())
+                else:
+                    raise TypeError(f"not bytes/email/Becky.Mail ({type(mail).__name__})")
+            @property
+            def mailbox(self) -> Becky.Mailbox:
+                return Becky.Mailbox(self.id[0:self.id.lower().index(".mb\\")+4])
+            @property
+            def datadir(self) -> str:
+                return os.path.normpath(os.path.join(bka.GetDataFolder(), self.id))
+
 
         @dataclass
         class Mailbox(Folder):
@@ -151,7 +192,7 @@ if bka.GetVersion() >= "2.85.01":
                 for s in bka.GetFolderList(self.id).split("\n"):
                     if len(s.strip()) > 0:
                         f = Becky.Folder(s)
-                        if f.type == "inbox":
+                        if "inbox" in f.type:
                             return f
                 return None
             @property
@@ -159,7 +200,7 @@ if bka.GetVersion() >= "2.85.01":
                 for s in bka.GetFolderList(self.id).split("\n"):
                     if len(s.strip()) > 0:
                         f = Becky.Folder(s)
-                        if f.type == "outbox":
+                        if "outbox" in f.type:
                             return f
                 return None
             @property
@@ -167,7 +208,7 @@ if bka.GetVersion() >= "2.85.01":
                 for s in bka.GetFolderList(self.id).split("\n"):
                     if len(s.strip()) > 0:
                         f = Becky.Folder(s)
-                        if f.type == "sent":
+                        if "sent" in f.type:
                             return f
                 return None
             @property
@@ -175,7 +216,7 @@ if bka.GetVersion() >= "2.85.01":
                 for s in bka.GetFolderList(self.id).split("\n"):
                     if len(s.strip()) > 0:
                         f = Becky.Folder(s)
-                        if f.type == "draft":
+                        if "draft" in f.type:
                             return f
                 return None
             @property
@@ -183,7 +224,7 @@ if bka.GetVersion() >= "2.85.01":
                 for s in bka.GetFolderList(self.id).split("\n"):
                     if len(s.strip()) > 0:
                         f = Becky.Folder(s)
-                        if f.type == "reminder":
+                        if "reminder" in f.type:
                             return f
                 return None
             @property
@@ -191,13 +232,67 @@ if bka.GetVersion() >= "2.85.01":
                 for s in bka.GetFolderList(self.id).split("\n"):
                     if len(s.strip()) > 0:
                         f = Becky.Folder(s)
-                        if f.type == "trash":
+                        if "trash" in f.type:
                             return f
                 return None
 
 
+        class Compose():
+            def __init__(self, wnd: int):
+                self.wnd = wnd
+                self._alivecheck()
+            
+            def _isalive(self) -> bool:
+                return (bka.CompGetCharSet(self.wnd)[0] >= 0)
+            
+            def _alivecheck(self) -> None:
+                if not self._isalive():
+                    raise RuntimeError(f"Compose Window not exists ({self.wnd})")
+            
+            @property
+            def charset(self) -> tuple:
+                self._alivecheck()
+                return bka.CompGetCharSet(self.wnd)
+            
+            @property
+            def email(self) -> email.message.EmailMessage:
+                self._alivecheck()
+                return email.message_from_bytes(bka.CompGetSource(self.wnd), policy=policy.default)
+            
+            def write(self, value: email) -> None:
+                self._alivecheck()
+                bka.CompSetSource(self.wnd, value.as_bytes())
+            
+            @property
+            def header(self) -> email.message.EmailMessage:
+                self._alivecheck()
+                return email.message_from_bytes(bka.CompGetHeader(self.wnd), policy=policy.default)
+            
+            def gettext(self) -> tuple:
+                self._alivecheck()
+                return bka.CompGetText(self.wnd)
+            
+            def settext(self, mode: int, text: str) -> None:
+                self._alivecheck()
+                bka.CompSetText(self.wnd, mode, text)
+            
+            def attachfile(self, filename: str, mime: str = "") -> None:
+                self._alivecheck()
+                bka.CompAttachFile(self.wnd, filename, mime)
+            
+            def getselectedtext(self) -> str:
+                self._alivecheck()
+                return bka.CompGetSelectedText(self.wnd)
+            
+            def replaceselection(self, text: str, flag: int = 0) -> bool:
+                self._alivecheck()
+                return bka.CompReplaceSelection(self.wnd, text, flag)
+
+
         def __init__(self):
             self.log = logger.Logger()
+            # 以下のようにloggerを作ると、debugログが出力されなくなります
+            #self.log = logger.Logger(conf={"level":"INFO"})
             self.log.info("Start")
         
         def __del__(self):
@@ -206,62 +301,76 @@ if bka.GetVersion() >= "2.85.01":
         
         @property
         def mailboxes(self) -> list:
+            self.log.debug()
             mb = []
             for s in bka.GetFolderList("").split("\n"):
                 if len(s.strip()) > 0:
                     mb.append(Becky.Mailbox(s))
-                    self.log.debug(f"Add Mailbox {mb[-1].id}")
             return mb
         
         @property
         def becky_version(self) -> str:
+            self.log.debug()
             return bka.GetVersion()
         
         @property
         def plugin_version(self) -> str:
+            self.log.debug()
             return bka.PLUGIN_VERSION
         
         @property
         def version(self) -> tuple:
+            self.log.debug()
             return (self.plugin_version, self.becky_version)
         
         def command(self, wnd: int, cmd: str) -> None:
+            self.log.debug(wnd, cmd)
             bka.Command(wnd, cmd)
         
         @property
         def windowhandles(self) -> tuple:
+            self.log.debug()
             return bka.GetWindowHandles()
         
         @property
         def datafolder(self) -> str:
+            self.log.debug()
             return bka.GetDataFolder()
         
         @property
         def tempfolder(self) -> str:
+            self.log.debug()
             return bka.GetTempFolder()
         
         def tempfilename(self, ext: str) -> str:
+            self.log.debug()
             return bka.GetTempFileName(ext)
         
         def messagetext(self, hwnd: int, msg: str) -> None:
+            self.log.debug(hwnd, msg)
             bka.SetMessageText(hwnd, msg)
         
         def connect(self, bcon: bool) -> bool:
+            self.log.debug(bcon)
             return bka.Connect(bcon)
         
         @property
         def uilanguage(self) -> str:
+            self.log.debug()
             return bka.GetUILanguage()
         
         @property
         def uijp(self) -> bool:
+            self.log.debug()
             return bka.GetUILanguage() == "ja"
         
         def dpi(self, hwnd: int = 0) -> int:
+            self.log.debug()
             return bka.GetDpi(hwnd)
         
         @property
         def curmailbox(self) -> Becky.Mailbox | None:
+            self.log.debug()
             try:
                 return Becky.Mailbox(bka.GetCurrentMailBox())
             except:
@@ -269,10 +378,12 @@ if bka.GetVersion() >= "2.85.01":
         
         @curmailbox.setter
         def curmailbox(self, value: Becky.Mailbox) -> None:
+            self.log.debug()
             bka.SetCurrentMailBox(value.id)
         
         @property
         def curfolder(self) -> Becky.Folder | None:
+            self.log.debug()
             try:
                 return Becky.Folder(bka.GetCurrentFolder())
             except:
@@ -280,10 +391,12 @@ if bka.GetVersion() >= "2.85.01":
         
         @curfolder.setter
         def curfolder(self, value: Becky.Folder) -> None:
+            self.log.debug(value)
             bka.SetCurrentFolder(value.id)
         
         @property
         def curmail(self) -> Becky.Mail | None:
+            self.log.debug()
             try:
                 return Becky.Mail(bka.GetCurrentMail())
             except:
@@ -291,11 +404,12 @@ if bka.GetVersion() >= "2.85.01":
         
         @curmail.setter
         def curmail(self, value: Becky.Mail) -> None:
+            self.log.debug(value)
             bka.SetCurrentMail(value.id)
         
         def jump(self, value) -> None:
-            #self.log.debug(type(value), value)
-            if type(value) == str:
+            self.log.debug(value)
+            if isinstance(value, str):
                 if "?" not in value:
                     if value[-4:].lower() == ".mb\\":
                         bka.SetCurrentMailBox(value)
@@ -303,12 +417,15 @@ if bka.GetVersion() >= "2.85.01":
                         bka.SetCurrentFolder(value)
                 else:
                     bka.SetCurrentMail(value)
-            elif type(value) == Becky.Folder:
+            elif isinstance(value, Becky.Folder):
                 bka.SetCurrentFolder(value.id)
-            elif type(value) == Becky.Mail:
+            elif isinstance(value, Becky.Mail):
                 bka.SetCurrentMail(value.id)
+            else:
+                raise TypeError(f"not str/Becky.Folder/Becky.Mail ({type(value).__name__})")
         
         def nextunread(self, bshift: bool, bctrl: bool) -> bool:
+            self.log.debug(bshift, bctrl)
             if bshift == False and bctrl == True:
                 # Ctrl+Space のときだけは、実際ジャンプしなかったらFalseが返る
                 # これにより while bk.nextunread(False,True): pass; ということができる
@@ -320,12 +437,64 @@ if bka.GetVersion() >= "2.85.01":
                 # API仕様通り常にTrueが返る
                 return bka.NextUnread(bshift, bctrl)
         
+        def movemessages(self, fol, mailset: str, bcopy: bool = False) -> int:
+            self.log.debug(fol, mailset, bcopy)
+            if isinstance(fol, str):
+                return bka.MoveMessages(fol, mailset, bcopy)
+            elif isinstance(fol, Becky.Folder):
+                return bka.MoveMessages(fol.id, mailset, bcopy)
+            else:
+                raise TypeError(f"fol is not str/Becky.Folder ({type(fol).__name__})")
+        
+        def moveselectedmessages(self, fol, bcopy: bool = False) -> bool:
+            self.log.debug(fol, bcopy)
+            if isinstance(fol, str):
+                return bka.MoveSelectedMessages(fol, bcopy)
+            elif isinstance(fol, Becky.Folder):
+                return bka.MoveSelectedMessages(fol.id, bcopy)
+            else:
+                raise TypeError(f"fol is not str/Becky.Folder ({type(fol).__name__})")
+        
+        def getspecifiedheader(self, header: str) -> str:
+            self.log.debug(header)
+            return bka.GetSpecifiedHeader(header)
+        
+        def setspecifiedheader(self, header: str, value: str) -> None:
+            self.log.debug(header, value)
+            bka.SetSpecifiedHeader(header, value)
+        
+        def gettext(self) -> tuple:
+            self.log.debug()
+            return bka.GetText()
+        
+        def settext(self, mode: int, text: str) -> None:
+            self.log.debug(mode, text)
+            bka.SetText(mode, text)
+        
+        def getselectedtext(self, hwnd: int = 0) -> str:
+            self.log.debug(hwnd)
+            return bka.GetSelectedText(hwnd)
+        
+        def selecttext(self, text: str, index: int = 0, flag: int = 0) -> bool:
+            self.log.debug(text, index, flag)
+            return bka.SelectText(text, index, flag)
+        
+        def getselectedmails(self) -> str:
+            self.log.debug()
+            return bka.GetSelectedMails()
+        
+        def compose(self, mailto: str) -> Becky.Compose:
+            self.log.debug(mailto)
+            return Becky.Compose(bka.ComposeMail(mailto))
+        
         def messagebox(self, wnd, msg: str, caption: str, type: int) -> int:
+            self.log.debug(wnd, msg, caption, type)
             return bka.MessageBox(wnd, str, caption, type)
         
         def showmessage(self, msg) -> int:
+            self.log.debug(msg)
             return bka.MessageBox(self.windowhandles[0], str(msg), "beckpy", bka.MB_OK or bka.MB_ICONINFORMATION)
         
 else:
-    raise ImportError("このライブラリは Becky! Ver.2.85.01 以上が必要です")
+    raise ImportError("Becky! Ver.2.85.01 or higher Required")
 
