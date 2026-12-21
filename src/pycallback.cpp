@@ -133,13 +133,13 @@ int WINAPI BKC_OnMenuInit(HWND hWnd, HMENU hMenu, int nType)
             HMENU hSubMenu = GetSubMenu(hMenu, 4);
             HMENU hBeckpyMenu = CreatePopupMenu();
             UINT nID = bka.RegisterCommand("beckpyConsole", nType, ConsoleProc);
-            UINT nID2 = bka.RegisterCommand("beckpyRestart", nType, ReloadModuleProc);
+            //UINT nID2 = bka.RegisterCommand("beckpyRestart", nType, ReloadModuleProc);
             if (!bka.GetUILanguage || tolower(bka.GetUILanguage()[0]) == 'j') {
                 AppendMenu(hBeckpyMenu, MF_STRING, nID, "コンソールウィンドウを開く");
-                AppendMenu(hBeckpyMenu, MF_STRING, nID2, "Startupスクリプトを再読み込み");
+                //AppendMenu(hBeckpyMenu, MF_STRING, nID2, "Startupスクリプトを再読み込み");
             } else {
                 AppendMenu(hBeckpyMenu, MF_STRING, nID, "Open Python Console");
-                AppendMenu(hBeckpyMenu, MF_STRING, nID2, "Reload Startup");
+                //AppendMenu(hBeckpyMenu, MF_STRING, nID2, "Reload Startup");
             }
             AppendMenu(hSubMenu, MF_SEPARATOR, 0, NULL);
             AppendMenu(hSubMenu, MF_POPUP, (UINT_PTR)hBeckpyMenu, "beckpy");
@@ -349,8 +349,8 @@ int WINAPI BKC_OnKeyDispatch(HWND hWnd, int nKey/* virtual key code */, int nShi
         ConsoleProc(0, 0);
         return 1;
     } else if (nKeyReload && nKey == nKeyReload && nShift == nShiftReload) {
-        ReloadModuleProc(0, 0);
-        return 1;
+        //ReloadModuleProc(0, 0);
+        //return 1;
     }
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (g_startup_list && PyList_Check(g_startup_list)) {

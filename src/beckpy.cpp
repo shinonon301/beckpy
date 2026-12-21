@@ -154,6 +154,20 @@ bool reload_module(int idx)
             PyDict_Clear(item_dict);
         }
         regist_callback(idx);
+        {
+            PyObject* entry = PyList_GetItem(g_startup_list, idx); // 借りた参照
+            PyObject* item_module = PyTuple_GetItem(entry, 0); // 借りた参照
+            PyObject* item_dict = PyTuple_GetItem(entry, 3); // 借りた参照
+            PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnStart]);
+            if(func && PyCallable_Check(func)) {
+                PyObject *pValue = PyObject_CallObject(func, NULL);
+                if(pValue) {
+                    Py_DECREF(pValue);
+                } else {
+                    PyErr_Clear();
+                }
+            }
+        }
         return TRUE;
     } else {
         PyErr_MessageBox();
@@ -320,15 +334,57 @@ BOOL WINAPI console_ctrl_handler(DWORD ctrl_type) {
     return FALSE;
 }
 
+char* read_file_to_string(const char* filepath) {
+    FILE* fp = fopen(filepath, "rb");
+    if (!fp) {
+        return NULL;
+    }
+    // ファイルサイズを取得
+    fseek(fp, 0, SEEK_END);
+    long length = ftell(fp);
+    fseek(fp, 0, SEEK_SET);
+    if (length < 0) {
+        fclose(fp);
+        return NULL;
+    }
+    // NULL終端文字('\0')の分として +1 バイト確保
+    char* buffer = (char*)malloc((size_t)length + 1);
+    if (!buffer) {
+        fclose(fp);
+        return NULL;
+    }
+    size_t read_size = fread(buffer, 1, (size_t)length, fp);
+    buffer[read_size] = '\0'; // 必須：NULL終端する
+    fclose(fp);
+    return buffer;
+}
+
+
 DWORD WINAPI ConsoleThread(LPVOID lpParam)
 {
-    if (!AllocConsole()) { return 1; }
+    if (!AllocConsole()) {
+        MessageBox(0, "Failed to AllocConsole()", "beckpy", MB_ICONEXCLAMATION | MB_OK);
+        return 1;
+    }
+    char srcfn[_MAX_PATH];
+    strncpy(srcfn, bka.GetDataFolder(), sizeof(srcfn) - 1);
+    strncat(srcfn, "PlugIns\\beckpy\\openconsole.py", sizeof(srcfn) - strlen(srcfn) - 1);
+    char* srcdata = read_file_to_string(srcfn);
+    if (!srcdata) {
+        MessageBox(0, "Failed to read openconsole.py", "beckpy", MB_ICONEXCLAMATION | MB_OK);
+        return 1;
+    }
     hwndcon = GetConsoleWindow();
     if (hwndcon) {
         HMENU hMenu = GetSystemMenu(hwndcon, FALSE);
         if (hMenu) {
             DeleteMenu(hMenu, SC_CLOSE, MF_BYCOMMAND);
         }
+    }
+    {
+        char tmp[256];
+        snprintf(tmp, sizeof(tmp), "beckpy ver.%s", BECKPY_VERSION);
+        SetConsoleTitle(tmp);
     }
     SetConsoleCtrlHandler(console_ctrl_handler, TRUE);
     PyGILState_STATE gstate = PyGILState_Ensure();
@@ -337,29 +393,23 @@ DWORD WINAPI ConsoleThread(LPVOID lpParam)
     freopen_s(&fp_in,  "CONIN$",  "r", stdin);
     freopen_s(&fp_out, "CONOUT$", "w", stdout);
     freopen_s(&fp_err, "CONOUT$", "w", stderr);
-    PyObject* code = Py_CompileString(
-        "import sys, code\n"
-        "_orig_in, _orig_out, _orig_err = sys.stdin, sys.stdout, sys.stderr\n"
-        "sys.stdin = open('CONIN$', 'r')\n"
-        "sys.stdout = open('CONOUT$', 'w')\n"
-        "sys.stderr = open('CONOUT$', 'w')\n"
-        "try:\n"
-        "    con = code.InteractiveConsole()\n"
-        "    con.push(\"import os, bka, sys, runpy\")\n"
-        "    con.push(\"os.chdir(os.path.join(bka.GetDataFolder(), 'PlugIns', 'beckpy'))\")\n"
-        "    con.push(\"def runscript(scriptfile: str):\")\n"
-        "    con.push(\"    _ = runpy.run_path(os.path.join(bka.GetDataFolder(), 'PlugIns', 'beckpy', os.path.basename(scriptfile)), run_name=os.path.splitext(os.path.basename(scriptfile))[0])\")\n"
-        "    con.push(\"\")\n"
-        "    con.interact(banner='Becky! Internet Mail Version '+bka.GetVersion()+'\\nPython '+sys.version+'\\nWelcome to beckpy ver." BECKPY_VERSION " console. Type exit() or Ctrl-Z to close.')\n"
-        "except SystemExit:\n"
-        "    pass\n"
-        "finally:\n"
-        "    sys.stdin.close()\n"
-        "    sys.stdout.close()\n"
-        "    sys.stderr.close()\n"
-        "    sys.stdin, sys.stdout, sys.stderr = _orig_in, _orig_out, _orig_err\n",
-        "<string>", Py_file_input
-    );
+    {
+        HANDLE hInput = GetStdHandle(STD_INPUT_HANDLE);
+        if (hInput == INVALID_HANDLE_VALUE) {
+            return 1;
+        }
+        DWORD prevMode = 0;
+        if (GetConsoleMode(hInput, &prevMode)) {
+            // ENABLE_QUICK_EDIT_MODE を解除し、設定変更に必要な ENABLE_EXTENDED_FLAGS を立てる
+            DWORD newMode = (prevMode & ~(ENABLE_QUICK_EDIT_MODE | ENABLE_MOUSE_INPUT)) | ENABLE_EXTENDED_FLAGS | 0x0004;
+            SetConsoleMode(hInput, newMode);
+        }
+        HANDLE hOutput = GetStdHandle(STD_OUTPUT_HANDLE);
+        GetConsoleMode(hOutput, &prevMode);
+        SetConsoleMode(hOutput, prevMode | 0x0004);
+    }
+    PyObject* code = Py_CompileString(srcdata, srcfn, Py_file_input);
+    free(srcdata);
     if (code != NULL) {
         PyObject* main_module = PyImport_AddModule("__main__");
         PyObject* global_dict = PyModule_GetDict(main_module);

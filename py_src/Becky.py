@@ -146,7 +146,7 @@ if bka.GetVersion() >= "2.85.01":
                 else:
                     raise ValueError(f"Not Folder info ({s})");
             @property
-            def mails(self) -> list:
+            def mails(self) -> list[Becky.Mail]:
                 mail = []
                 for s in bka.GetMailList(self.id, 0).split("\n"):
                     if len(s.strip()) > 0:
@@ -179,7 +179,7 @@ if bka.GetVersion() >= "2.85.01":
             def __init__(self, s: str):
                 super().__init__(s)
             @property
-            def folders(self) -> list:
+            def folders(self) -> list[Becky.Folder]:
                 fol = []
                 for s in bka.GetFolderList(self.id).split("\n"):
                     if len(s.strip()) > 0:
@@ -300,7 +300,7 @@ if bka.GetVersion() >= "2.85.01":
             self.log.close()
         
         @property
-        def mailboxes(self) -> list:
+        def mailboxes(self) -> list[Becky.Mailbox]:
             self.log.debug()
             mb = []
             for s in bka.GetFolderList("").split("\n"):
@@ -328,7 +328,7 @@ if bka.GetVersion() >= "2.85.01":
             bka.Command(wnd, cmd)
         
         @property
-        def windowhandles(self) -> tuple:
+        def windowhandles(self) -> tuple(int, int, int, int) | None:
             self.log.debug()
             return bka.GetWindowHandles()
         

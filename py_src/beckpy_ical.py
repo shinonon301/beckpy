@@ -31,7 +31,7 @@ if bka.GetVersion() < "2.85.01":
     
     def ical(mailid: str):
         # 添付ファイル付きでサイズが10MB以下のもののみ
-        if (mailid != "") and ((bka.GetStatus(mailid)) & 8 != 0) and (bka.GetSize(mailid) < 10e6):
+        if (mailid != "") and ((bka.GetStatus(mailid)) & bka.MESSAGE_ATTACHMENT != 0) and (bka.GetSize(mailid) < 10e6):
             # emailとしてメールを取り込む
             msg = email.message_from_bytes(bka.GetSource(mailid), policy=policy.default)
             # メールの全パートをチェック
