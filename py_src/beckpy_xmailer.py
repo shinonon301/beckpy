@@ -6,12 +6,12 @@ import bka
 import logger
 
 if bka.GetVersion() >= "2.85.01":
-    from Becky import Becky
+    from Becky import Becky, MailStatus
     log = logger.Logger()
     log.info("Start")
     
     def xmailer(mail: Becky.Mail):
-        if (mail.status):
+        try:
             import ctypes, re
             # メールヘッダをemail.message.EmailMessageで取り込む
             header = mail.header
@@ -48,6 +48,8 @@ if bka.GetVersion() >= "2.85.01":
                         # 新しかったらBecky!メインウィンドウのステータスバーに表示
                         txt = f"Becky!の新しいバージョンが出ているようです({m.group(1)})"
                         bk.messagetext(wnd, txt)
+        except:
+            pass
     
     def BKC_OnOpenMail(mailid: str) -> None:
         # このスクリプトをbkstartupに置くと、メールを開くたびにここが実行される

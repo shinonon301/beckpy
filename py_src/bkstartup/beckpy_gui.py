@@ -52,6 +52,9 @@ class BeckpyGUI:
             "Tailを開く": "Open Tail",
             "フォルダを開く": "Open Log Folder",
             "コンソールウィンドウを開く": "Open Console",
+            "コンソール種類": "Console Type",
+            "Command": "Command",
+            "IDLE": "IDLE",
             "※要再起動": "* restart required",
             "beckpy GUI設定を開く": "Open beckpy GUI",
             "設定更新": "Apply",
@@ -362,6 +365,16 @@ class BeckpyGUI:
         frame_setting2.pack(side="top", pady=4)
         label3 = tk.Label(parent, text="* Key: VF_KEY, Shift: 0x20(+Ctrl), 0x40(+Shift), 0x60(+Ctrl+Shift), 0xfe(+Alt)")
         label3.pack(side="top", pady=4)
+        frame_setting3 = ttk.Frame(parent)
+        label31 = tk.Label(frame_setting3, text=f"{self.restext('コンソール種類')} ")
+        label31.pack(side="left", padx=10)
+        self.consel = tk.IntVar(value=0)
+        radio31 = ttk.Radiobutton(frame_setting3, text=f"{self.restext('Command')}", variable=self.consel, value=0)
+        radio31.pack(side="left")
+        radio32 = ttk.Radiobutton(frame_setting3, text=f"{self.restext('IDLE')}", variable=self.consel, value=1)
+        radio32.pack(side="left")
+        frame_setting3.pack(side="top", pady=4)
+        self.consel.set(0)
         frame_btn = ttk.Frame(parent)
         btn_reload = tk.Button(frame_btn, text=self.restext('設定更新'), command=self.apply_setting, padx=16, pady=4)
         btn_reload.pack(side="top")
@@ -372,7 +385,7 @@ class BeckpyGUI:
         inifn = getinifile()
         if os.path.isfile(inifn) != "":
             config = configparser.ConfigParser()
-            config.read(inifn, encoding="cp932")
+            config.read(inifn, encoding="utf-8-sig")
             try:
                 ckey = config["beckpy"]["ConsoleKey"].split(",")
                 if len(ckey) >= 2:
@@ -403,6 +416,11 @@ class BeckpyGUI:
                 self.entry21.delete(0, tk.END)
                 self.entry22.delete(0, tk.END)
                 pass
+            try:
+                consel = config["beckpy"]["Console"]
+                self.consel.set(int(consel))
+            except:
+                self.consel.set(0)
     
     # 設定タブの設定更新ボタン押下
     def apply_setting(self):
@@ -419,15 +437,16 @@ class BeckpyGUI:
         inifn = getinifile()
         log.debug(inifn)
         config = configparser.ConfigParser()
-        config.read(inifn, encoding="cp932")
+        config.read(inifn, encoding="utf-8-sig")
         config["beckpy"]["ConsoleKey"] = tohex(self.entry11.get())+","+tohex(self.entry12.get())
         config["beckpy"]["ReloadKey"] = tohex(self.entry21.get())+","+tohex(self.entry22.get())
+        config["beckpy"]["Console"] = str(self.consel.get())
         log.debug(config["beckpy"])
         global startkey
         global startshift
         startkey = int(tohex(self.entry21.get()), 16)
         startshift = int(tohex(self.entry22.get()), 16)
-        with open(inifn, "w", encoding="cp932") as f:
+        with open(inifn, "w", encoding="utf-8") as f:
             config.write(f)
     
     # GUIウィンドウ開始
@@ -471,7 +490,7 @@ def BKC_OnStart() -> None:
         inifn = getinifile()
         if os.path.isfile(inifn):
             config = configparser.ConfigParser()
-            config.read(inifn, encoding="cp932")
+            config.read(inifn, encoding="utf-8-sig")
             rkey = config["beckpy"]["ReloadKey"].split(",")
             if len(rkey) >= 2:
                 startkey = int(rkey[0], 16)
@@ -566,3 +585,8 @@ def BKC_OnKeyDispatch(hwnd: int, nkey: int, nshift: int) -> int:
         log.error(e)
     # 0以外を返すと押されたキーを処理したことになる
     return 0
+
+if __name__ == "__console__":
+    beckpygui = BeckpyGUI()
+    beckpygui.start()
+

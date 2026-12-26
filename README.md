@@ -85,9 +85,14 @@ print(f"総数 {cnt}件") # 最後に総件数を表示
 * PlugIns\beckpy\Becky.py … BeckyAPIラッパーライブラリ(後述)
 * PlugIns\beckpy\logger.py … ロガースクリプト
     - 使い方はサンプルスクリプトを参考にしてください
-* PlugIns\beckpy\openconsole.py … beckpyのコンソールを開くときのスクリプト
+* PlugIns\beckpy\initbka.py … beckpy初期化時に必ず実行されるスクリプト
     - 基本的にはこのファイルは編集したり、beckpyから実行したりしないでください
-    - これを変更するとコンソールウィンドウの動作をカスタマイズできます
+* PlugIns\beckpy\openconsole.py … beckpyのCommandコンソールを開くときのスクリプト
+    - 基本的にはこのファイルは編集したり、beckpyから実行したりしないでください
+    - これを変更するとCommandコンソールウィンドウの動作をカスタマイズできます
+* PlugIns\beckpy\openidleconsole.py … beckpyのIDLEコンソールを開くときのスクリプト
+    - 基本的にはこのファイルは編集したり、beckpyから実行したりしないでください
+    - これを変更するとIDLEコンソールウィンドウの動作をカスタマイズできます
 * PlugIns\beckpy\beckpy_ical.py … サンプルスクリプト1
     - 現在選択したメールに text/calendar が含まれていたら、
       予定内容を本文の先頭にテンポラリで追記するスクリプト
@@ -129,6 +134,17 @@ C:\>py -0
 python=3.11
 ```
 
+また、pip を使う際にも注意が必要です。pip はシステム環境変数 PATH の
+順番で最初に見つかったものが使われるので、beckpy用に 32bit Python
+に対して明示的にライブラリをインストールするときは、
+
+```
+C:\>py -3.14-32 -m pip install hogehoge
+```
+
+というように py コマンドで 32bit版の Python仕様を強制し、pip
+をモジュール指定して使うようにすると良いでしょう。
+
 
 ----------------------------------------------------------------------
 ## 使用法
@@ -154,7 +170,7 @@ python=3.11
   runscript("myscript.py")で実行してください。
 * サンプルとして beckpy_ical.py という、現在選択したメールに text/calendar が
   含まれていたら、予定内容を本文の先頭にテンポラリで追記するスクリプトが入っています。
-  あらかじめ Windowsのコマンドプロンプトから py -3.14-32 -m pip install icalendar で
+  あらかじめ Windowsのコマンドプロンプトから pip install icalendar (前項pip注意点参照)で
   icalendar ライブラリをインストールしておいてください。そして、text/calendar
   が含まれるメール(e.g. Microsoft Teams からの会議案内メール)を開いて、
   コンソールウィンドウから runscript("beckpy_ical.py") を実行すれば動作確認できます。
@@ -164,7 +180,7 @@ python=3.11
 * もう一つサンプルとして、Becky!からのコールバックを取得するスクリプトが
   あります。PlugIns\beckpy\bkstartup\beckpy_samply.py ですが、この bkstartup
   に置かれたスクリプトは Becky! 起動時に必ず実行されて、そこに特定の関数
-  (BKC_Onhogehoge) が書かれたいたら、それが Becky! からのコールバックとして
+  (BKC_Onhogehoge) が書かれていたら、それが Becky! からのコールバックとして
   実行されます。beckpy_sample.py はコールバックが呼ばれたことをログ
   (PlugIns\beckpy\log\log_bkstartup.beckpy_sample.log)に書き出すだけの処理を
   行っています。
@@ -180,9 +196,15 @@ python=3.11
 * デバッグ用として bka.MessageBox(hwnd, message, caption, cmd) が使えます。
   Windows API の MessageBox を実行します。当然 MessageBox を閉じるまで
   スクリプトが止まるので注意してください。
-* 別途、py -3.14-32 -m pip install prompt_toolkit pygments
+* 別途、pip install prompt_toolkit pygments (前項pipの注意点も参照)
   として prompt_toolkit pygments を python にインストールしておくと、
   コンソール入力中のリアルタイムの色付けや、動的な入力補完が可能になります。
+* BeckyAPIではありませんが、以下のようなbeckpy内部情報取得関数があります。
+  詳細は[APIリファレンス](https://github.com/shinonon301/beckpy/wiki/API-Callback)を参照してください。
+    - bka.startup - bkstartupファイル内のスクリプト読み込み状況を得る
+    - bka.reloadstartup - bkstartupスクリプト再読み込み
+    - bka.callback - bka.RegisterCommand()の登録状況を得る
+    - bka.uicallback - bka.RegisterUICallback()の登録状況を得る
 
 
 ----------------------------------------------------------------------
@@ -212,14 +234,22 @@ Becky!のツール→beckpy→beckpy GUI設定で開きます。
 
 * PlugIns\beckpy\log中に置かれているログファイル一覧が表示されます。
 * 「Tailを開く」ボタンを押すと、選択中のログファイルを追いかけるTailウィンドウが開きます。
+    - 試しに log_bkstartup.beckpy_sample.log の Tailを開き、Becky!を色々操作してみてください
 * 「フォルダを開く」ボタンを押すと、ログフォルダをexplorerで開きます。
+
 
 ### 設定タブ
 
 * 「コンソールウィンドウを開く」「beckpy GUI設定を開く」のショートカットキーを変更できます。
 * Keyは、Windowsの [Virtual-Keyコード](https://learn.microsoft.com/ja-jp/windows/win32/inputdev/virtual-key-codes)、または英字数字です。
 * Shiftは、0x20だと +Ctrl、0x40だと +Shift、0x60だと +Ctrl+Shift、0xfeだと +Altになります。
-* 「設定更新」ボタンを押すと変更されます。
+* コンソール種類でCommand(WindowsのCommandプロンプト、デフォルト)かIDLE Shellから選択できます
+    - Commandの方が反応が良いですが、基本的にBecky!自身のコンソール画面なので、
+      Becky!のカレントウィンドウの変化(フォルダを移動した時)に追従したり、
+      ×ボタンでウィンドウを閉じることができません(それをできるようにすると、Becky!ごと終了してしまう)
+    - IDLEはPythonに標準で付属する学習向けの軽量な統合開発環境(IDE)で高機能で、
+      helpコマンドでdocstringを閲覧できたりするのは良いですが、反応はイマイチです。
+* 「設定更新」ボタンを押すと設定が変更されます。
 
 
 ----------------------------------------------------------------------
@@ -262,8 +292,11 @@ Becky!のツール→beckpy→beckpy GUI設定で開きます。
   C:\VS2022\source> git clone https://github.com/shinonon301/beckpy
   C:\VS2022\source> cd beckpy
   C:\VS2022\source\beckpy> cmake -B build
-  C:\VS2022\source\beckpy> cmake --build build --config Release
-    → C:\VS2022\source\beckpy\build\Release\beckpy.dll にbuildできる
+  C:\VS2022\source\beckpy> cmake --build build --config Release --target makezip
+    → C:\VS2022\source\beckpy\build\Release に beckpy-X.XX.XX.zip ができるので、
+       それを解凍して Becky! のデータフォルダ(e.g. C:\Becky!\Yourname)の中の
+       PlugIns フォルダの中に入れてください。（ご自身が作成・改造したスクリプトを
+       誤って上書きしないように注意してください）
   ```
 * インストールするには「cmake --install build」でもできますが、スクリプト
   ファイルも上書きされてしまう可能性があるので、気をつけてください。

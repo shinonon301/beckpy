@@ -12,6 +12,9 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 set(CMAKE_GENERATOR_PLATFORM "Win32" CACHE STRING "" FORCE)
 project(beckpy LANGUAGES CXX)
 
+add_compile_options("$<$<C_COMPILER_ID:MSVC>:/utf-8>")
+add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
+
 add_library(beckpy SHARED
     src/beckpy.cpp
     src/pyapi.cpp

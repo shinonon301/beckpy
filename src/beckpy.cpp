@@ -36,9 +36,9 @@ int nShiftConsole = 0, nShiftReload = 0;
 void regist_callback(int idx)
 {
     if (g_startup_list && PyList_Check(g_startup_list) && idx < PyList_Size(g_startup_list)) {
-        PyObject* entry = PyList_GetItem(g_startup_list, idx); // éÿÇËÇΩéQè∆
-        PyObject* item_module = PyTuple_GetItem(entry, 0); // éÿÇËÇΩéQè∆
-        PyObject* pdict = PyTuple_GetItem(entry, 3); // éÿÇËÇΩéQè∆
+        PyObject* entry = PyList_GetItem(g_startup_list, idx); // ÂÄü„Çä„ÅüÂèÇÁÖß
+        PyObject* item_module = PyTuple_GetItem(entry, 0); // ÂÄü„Çä„ÅüÂèÇÁÖß
+        PyObject* pdict = PyTuple_GetItem(entry, 3); // ÂÄü„Çä„ÅüÂèÇÁÖß
         if(item_module && pdict && PyDict_Check(pdict)) {
             PyDict_Clear(pdict);
             for(int j = 0; j < BKCB_COUNT; j++) {
@@ -81,8 +81,8 @@ int init_startupmodules(void)
                     PyObject* pName = PyUnicode_FromString(name);
                     bool ok = TRUE;
                     for (Py_ssize_t i = 0; i < PyList_Size(g_startup_list); i++) {
-                        PyObject* entry = PyList_GetItem(g_startup_list, i); // éÿÇËÇΩéQè∆
-                        PyObject* item_name = PyTuple_GetItem(entry, 1); // éÿÇËÇΩéQè∆
+                        PyObject* entry = PyList_GetItem(g_startup_list, i); // ÂÄü„Çä„ÅüÂèÇÁÖß
+                        PyObject* item_name = PyTuple_GetItem(entry, 1); // ÂÄü„Çä„ÅüÂèÇÁÖß
                         if (PyObject_RichCompareBool(item_name, pName, Py_EQ) == 1) {
                             ok = FALSE;
                             break;
@@ -106,10 +106,10 @@ int init_startupmodules(void)
                                 Py_DECREF(entry);
                                 continue;
                             } else {
-                                // callbackìoò^
+                                // callbackÁôªÈå≤
                                 regist_callback(PyList_Size(g_startup_list) - 1);
                             }
-                            Py_DECREF(entry); // ÉäÉXÉgÇ…èäóLå†Ç™à⁄Ç¡ÇΩÇΩÇﬂâï˙
+                            Py_DECREF(entry); // „É™„Çπ„Éà„Å´ÊâÄÊúâÊ®©„ÅåÁßª„Å£„Åü„Åü„ÇÅËß£Êîæ
                         }
                     } else {
                         Py_DECREF(pName);
@@ -134,9 +134,9 @@ extern int WINAPI BKC_OnStart();
 bool reload_module(int idx)
 {
     PyGILState_STATE gstate = PyGILState_Ensure();
-    PyObject* entry = PyList_GetItem(g_startup_list, idx); // éÿÇËÇΩéQè∆
-    PyObject* item_module = PyTuple_GetItem(entry, 0); // éÿÇËÇΩéQè∆
-    PyObject* item_dict = PyTuple_GetItem(entry, 3); // éÿÇËÇΩéQè∆
+    PyObject* entry = PyList_GetItem(g_startup_list, idx); // ÂÄü„Çä„ÅüÂèÇÁÖß
+    PyObject* item_module = PyTuple_GetItem(entry, 0); // ÂÄü„Çä„ÅüÂèÇÁÖß
+    PyObject* item_dict = PyTuple_GetItem(entry, 3); // ÂÄü„Çä„ÅüÂèÇÁÖß
     PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnExit]);
     if(func && PyCallable_Check(func)) {
         PyObject *pValue = PyObject_CallObject(func, NULL);
@@ -148,16 +148,16 @@ bool reload_module(int idx)
     }
     PyObject *pReloadModule = PyImport_ReloadModule(item_module);
     if(pReloadModule) {
-        //Py_DECREF(item_module);   //Å´ÇÃSetItemÇ≈å√Ç¢item_moduleÇÃéQè∆ÇÕäOÇÍÇÈ
+        //Py_DECREF(item_module);   //‚Üì„ÅÆSetItem„ÅßÂè§„ÅÑitem_module„ÅÆÂèÇÁÖß„ÅØÂ§ñ„Çå„Çã
         PyTuple_SetItem(entry, 0, pReloadModule);
         if(item_dict && PyDict_Check(item_dict)) {
             PyDict_Clear(item_dict);
         }
         regist_callback(idx);
         {
-            PyObject* entry = PyList_GetItem(g_startup_list, idx); // éÿÇËÇΩéQè∆
-            PyObject* item_module = PyTuple_GetItem(entry, 0); // éÿÇËÇΩéQè∆
-            PyObject* item_dict = PyTuple_GetItem(entry, 3); // éÿÇËÇΩéQè∆
+            PyObject* entry = PyList_GetItem(g_startup_list, idx); // ÂÄü„Çä„ÅüÂèÇÁÖß
+            PyObject* item_module = PyTuple_GetItem(entry, 0); // ÂÄü„Çä„ÅüÂèÇÁÖß
+            PyObject* item_dict = PyTuple_GetItem(entry, 3); // ÂÄü„Çä„ÅüÂèÇÁÖß
             PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnStart]);
             if(func && PyCallable_Check(func)) {
                 PyObject *pValue = PyObject_CallObject(func, NULL);
@@ -171,11 +171,11 @@ bool reload_module(int idx)
         return TRUE;
     } else {
         PyErr_MessageBox();
-        if(PySequence_DelItem(g_startup_list, idx) < 0) { //Ç±Ç±Ç≈óvëfÇÃíÜêgÇ‡Ç∑Ç◊ÇƒäJï˙ÇµÇƒÇ≠ÇÍÇÈ
+        if(PySequence_DelItem(g_startup_list, idx) < 0) { //„Åì„Åì„ÅßË¶ÅÁ¥†„ÅÆ‰∏≠Ë∫´„ÇÇ„Åô„Åπ„Å¶ÈñãÊîæ„Åó„Å¶„Åè„Çå„Çã
             PyErr_Clear();
             return TRUE;
         } else {
-            // çÌèúÇ…ê¨å˜ÇµÇΩÇÁè„à Ç≈ÉãÅ[ÉvÉJÉEÉìÉ^ÇÉvÉâÉXÇµÇ»Ç¢ÇÊÇ§Ç…FALSEÇï‘Ç∑
+            // ÂâäÈô§„Å´ÊàêÂäü„Åó„Åü„Çâ‰∏ä‰Ωç„Åß„É´„Éº„Éó„Ç´„Ç¶„É≥„Çø„Çí„Éó„É©„Çπ„Åó„Å™„ÅÑ„Çà„ÅÜ„Å´FALSE„ÇíËøî„Åô
             return FALSE;
         }
     }
@@ -193,7 +193,7 @@ void WINAPI ReloadModuleProc(HWND hWnd, LPARAM lParam)
         }
     }
     PyGILState_Release(gstate);
-    init_startupmodules();   // Ç±Ç±Ç≈êVãKí«â¡ÇìæÇÈ
+    init_startupmodules();   // „Åì„Åì„ÅßÊñ∞Ë¶èËøΩÂä†„ÇíÂæó„Çã
     BKC_OnStart();
     return;
 }
@@ -230,10 +230,44 @@ void read_ini(void)
     }
 }
 
+char* read_file_to_string(const char* filepath) {
+    FILE* fp = fopen(filepath, "rb");
+    if (!fp) {
+        return NULL;
+    }
+    // „Éï„Ç°„Ç§„É´„Çµ„Ç§„Ç∫„ÇíÂèñÂæó
+    fseek(fp, 0, SEEK_END);
+    long length = ftell(fp);
+    fseek(fp, 0, SEEK_SET);
+    if (length < 0) {
+        fclose(fp);
+        return NULL;
+    }
+    // NULLÁµÇÁ´ØÊñáÂ≠ó('\0')„ÅÆÂàÜ„Å®„Åó„Å¶ +1 „Éê„Ç§„ÉàÁ¢∫‰øù
+    char* buffer = (char*)malloc((size_t)length + 1);
+    if (!buffer) {
+        fclose(fp);
+        return NULL;
+    }
+    size_t read_size = fread(buffer, 1, (size_t)length, fp);
+    buffer[read_size] = '\0'; // ÂøÖÈ†àÔºöNULLÁµÇÁ´Ø„Åô„Çã
+    fclose(fp);
+    return buffer;
+}
+
 int init_beckpy(void)
 {
     if (initialized) return 0;
+    char srcfn[_MAX_PATH];
+    strncpy(srcfn, bka.GetDataFolder(), sizeof(srcfn) - 1);
+    strncat(srcfn, "PlugIns\\beckpy\\initbka.py", sizeof(srcfn) - strlen(srcfn) - 1);
+    char* srcdata = read_file_to_string(srcfn);
+    if (!srcdata) {
+        MessageBox(0, "Failed to read initbka.py", "beckpy", MB_ICONEXCLAMATION | MB_OK);
+        return 1;
+    }
     if (PyImport_AppendInittab("bka", PyInit_BeckyAPI) == -1) {
+        MessageBox(0, "Failed to import BeckyAPI", "beckpy", MB_ICONEXCLAMATION | MB_OK);
         return 1;
     }
     initialized = TRUE;
@@ -243,41 +277,32 @@ int init_beckpy(void)
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (!g_startup_list) {
         g_startup_list = PyList_New(0);
-        if (!g_startup_list) return 1;
     }
     if (!g_callback_list) {
         g_callback_list = PyList_New(0);
-        if (!g_callback_list) return 1;
     }
     if (!g_uicallback_list) {
         g_uicallback_list = PyList_New(0);
-        if (!g_uicallback_list) return 1;
     }
-    PyObject* code = Py_CompileString(
-        "import os, sys, re, bka\n"
-        // Python32bitî≈ÇÃÉâÉCÉuÉâÉäÇimportÇ≈Ç´ÇÈÇÊÇ§Ç…pathí«â¡
-        "for path in sys.path:\n"
-        "    m = re.search(r\"(^.+Python\\d+\\-32)\", path)\n"
-        "    if m:\n"
-        "        if m.group(1) not in sys.path:\n"
-        "            sys.path.append(m.group(1))\n"
-        "        if m.group(1) + \"\\Lib\\site-packages\" not in sys.path:\n"
-        "            sys.path.append(m.group(1) + \"\\Lib\\site-packages\")\n"
-        "        break\n"
-        // ÉÅÅ[ÉãÉfÉBÉåÉNÉgÉä\PlugIns\beckpyÇ‡pathÇ…í«â¡
-        "dir = os.path.join(bka.GetDataFolder(), 'PlugIns', 'beckpy')\n"
-        "if dir not in sys.path:\n"
-        "    sys.path.append(dir)\n"
-        // ÉÅÅ[ÉãÉfÉBÉåÉNÉgÉä\PlugIns\beckpyÇ∆bkstartupÇ™Ç»Ç©Ç¡ÇΩÇÁçÏê¨
-        "dir = os.path.join(dir, 'bkstartup')\n"
-        "os.makedirs(dir, exist_ok=True)\n",
-        "<string>", Py_file_input
-    );
-    if (code != NULL) {
+    if (!g_startup_list || !g_callback_list || !g_uicallback_list) {
+        free(srcdata);
+        PyGILState_Release(gstate);
+        MessageBox(0, "Failed to Initialize global lists", "beckpy", MB_ICONEXCLAMATION | MB_OK);
+        return 1;
+    }
+    PyObject* code = Py_CompileString(srcdata, srcfn, Py_file_input);
+    free(srcdata);
+    if (code == NULL) {
+        PyErr_MessageBox();
+    } else {
         PyObject* main_module = PyImport_AddModule("__main__");
         PyObject* global_dict = PyModule_GetDict(main_module);
         PyObject* result = PyEval_EvalCode(code, global_dict, global_dict);
-        Py_XDECREF(result);
+        if (result == NULL) {
+            PyErr_MessageBox();
+        } else {
+            Py_XDECREF(result);
+        }
         Py_DECREF(code);
     }
     PyGILState_Release(gstate);
@@ -320,109 +345,182 @@ BOOL APIENTRY DllMain(HANDLE hModule, DWORD  ul_reason_for_call, LPVOID lpReserv
     return TRUE;
 }
 
-static unsigned long g_console_tid = 0; // console ÉXÉåÉbÉhÇÃ PyThreadState_GetIdent()
+static unsigned long g_console_tid = 0; // console „Çπ„É¨„ÉÉ„Éâ„ÅÆ PyThreadState_GetIdent()
 BOOL WINAPI console_ctrl_handler(DWORD ctrl_type) {
     if (ctrl_type == CTRL_C_EVENT) {
-        PyErr_SetInterruptEx(SIGINT); // ÉÅÉCÉìÉXÉåÉbÉhë§ÇÃ SIGINT Çî≠âŒ
+        PyErr_SetInterruptEx(SIGINT); // „É°„Ç§„É≥„Çπ„É¨„ÉÉ„ÉâÂÅ¥„ÅÆ SIGINT „ÇíÁô∫ÁÅ´
         if (g_console_tid != 0) {
             PyGILState_STATE gstate = PyGILState_Ensure();
             PyThreadState_SetAsyncExc(g_console_tid, PyExc_KeyboardInterrupt);
             PyGILState_Release(gstate);
         }
-        return TRUE; // Ç±Ç±Ç≈è¡îÔÇµÅAÉzÉXÉgèIóπÇñhÇÆ
+        return TRUE; // „Åì„Åì„ÅßÊ∂àË≤ª„Åó„ÄÅ„Éõ„Çπ„ÉàÁµÇ‰∫Ü„ÇíÈò≤„Åê
     }
     return FALSE;
 }
 
-char* read_file_to_string(const char* filepath) {
-    FILE* fp = fopen(filepath, "rb");
-    if (!fp) {
-        return NULL;
+bool SendEOFToInteractiveConsole() {
+    HANDLE hConIn = CreateFileA(
+        "CONIN$",
+        GENERIC_READ | GENERIC_WRITE,
+        FILE_SHARE_READ | FILE_SHARE_WRITE,
+        NULL,
+        OPEN_EXISTING,
+        0,
+        NULL
+    );
+    if (hConIn == INVALID_HANDLE_VALUE) {
+        return false;
     }
-    // ÉtÉ@ÉCÉãÉTÉCÉYÇéÊìæ
-    fseek(fp, 0, SEEK_END);
-    long length = ftell(fp);
-    fseek(fp, 0, SEEK_SET);
-    if (length < 0) {
-        fclose(fp);
-        return NULL;
-    }
-    // NULLèIí[ï∂éö('\0')ÇÃï™Ç∆ÇµÇƒ +1 ÉoÉCÉgämï€
-    char* buffer = (char*)malloc((size_t)length + 1);
-    if (!buffer) {
-        fclose(fp);
-        return NULL;
-    }
-    size_t read_size = fread(buffer, 1, (size_t)length, fp);
-    buffer[read_size] = '\0'; // ïKê{ÅFNULLèIí[Ç∑ÇÈ
-    fclose(fp);
-    return buffer;
+    INPUT_RECORD ir[6] = {};
+    // 0. Enter Êäº‰∏ã
+    ir[0].EventType = KEY_EVENT;
+    ir[0].Event.KeyEvent.bKeyDown = TRUE;
+    ir[0].Event.KeyEvent.wRepeatCount = 1;
+    ir[0].Event.KeyEvent.wVirtualKeyCode = VK_RETURN;
+    ir[0].Event.KeyEvent.wVirtualScanCode = MapVirtualKey(VK_RETURN, MAPVK_VK_TO_VSC);
+    ir[0].Event.KeyEvent.uChar.AsciiChar = '\r';
+    ir[0].Event.KeyEvent.dwControlKeyState = 0;
+    // 1. Enter Ëß£Êîæ
+    ir[1] = ir[0];
+    ir[1].Event.KeyEvent.bKeyDown = FALSE;
+    // 2. Ctrl + Z Êäº‰∏ã (0x1A)
+    ir[2].EventType = KEY_EVENT;
+    ir[2].Event.KeyEvent.bKeyDown = TRUE;
+    ir[2].Event.KeyEvent.wRepeatCount = 1;
+    ir[2].Event.KeyEvent.wVirtualKeyCode = 'Z';
+    ir[2].Event.KeyEvent.wVirtualScanCode = MapVirtualKey('Z', MAPVK_VK_TO_VSC);
+    ir[2].Event.KeyEvent.uChar.AsciiChar = 0x1A;
+    ir[2].Event.KeyEvent.dwControlKeyState = LEFT_CTRL_PRESSED;
+    // 3. Ctrl + Z Ëß£Êîæ
+    ir[3] = ir[2];
+    ir[3].Event.KeyEvent.bKeyDown = FALSE;
+    // 4. Enter Êäº‰∏ã (WindowsÊ®ôÊ∫ñ„ÅÆReadConsole„ÅØEnter„ÅßEOF„ÇíÁ¢∫ÂÆö„Åô„Çã)
+    ir[4].EventType = KEY_EVENT;
+    ir[4].Event.KeyEvent.bKeyDown = TRUE;
+    ir[4].Event.KeyEvent.wRepeatCount = 1;
+    ir[4].Event.KeyEvent.wVirtualKeyCode = VK_RETURN;
+    ir[4].Event.KeyEvent.wVirtualScanCode = MapVirtualKey(VK_RETURN, MAPVK_VK_TO_VSC);
+    ir[4].Event.KeyEvent.uChar.AsciiChar = '\r';
+    ir[4].Event.KeyEvent.dwControlKeyState = 0;
+    // 5. Enter Ëß£Êîæ
+    ir[5] = ir[4];
+    ir[5].Event.KeyEvent.bKeyDown = FALSE;
+    DWORD written = 0;
+    BOOL result = WriteConsoleInput(hConIn, ir, 6, &written);
+    CloseHandle(hConIn);
+    return result != 0;
 }
 
+void ProcessMessages(void) {
+    MSG msg;
+    while (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE)) {
+        //if (msg.message == WM_QUIT) {
+        //    PostQuitMessage((int)msg.wParam);
+        //    break;
+        //}
+        TranslateMessage(&msg);
+        DispatchMessage(&msg);
+    }
+}
 
 DWORD WINAPI ConsoleThread(LPVOID lpParam)
 {
-    if (!AllocConsole()) {
-        MessageBox(0, "Failed to AllocConsole()", "beckpy", MB_ICONEXCLAMATION | MB_OK);
-        return 1;
-    }
-    char srcfn[_MAX_PATH];
-    strncpy(srcfn, bka.GetDataFolder(), sizeof(srcfn) - 1);
-    strncat(srcfn, "PlugIns\\beckpy\\openconsole.py", sizeof(srcfn) - strlen(srcfn) - 1);
-    char* srcdata = read_file_to_string(srcfn);
-    if (!srcdata) {
-        MessageBox(0, "Failed to read openconsole.py", "beckpy", MB_ICONEXCLAMATION | MB_OK);
-        return 1;
-    }
-    hwndcon = GetConsoleWindow();
-    if (hwndcon) {
-        HMENU hMenu = GetSystemMenu(hwndcon, FALSE);
-        if (hMenu) {
-            DeleteMenu(hMenu, SC_CLOSE, MF_BYCOMMAND);
-        }
-    }
-    {
-        char tmp[256];
-        snprintf(tmp, sizeof(tmp), "beckpy ver.%s", BECKPY_VERSION);
-        SetConsoleTitle(tmp);
-    }
-    SetConsoleCtrlHandler(console_ctrl_handler, TRUE);
-    PyGILState_STATE gstate = PyGILState_Ensure();
-    g_console_tid = PyThread_get_thread_ident();
-    FILE *fp_in, *fp_out, *fp_err;
-    freopen_s(&fp_in,  "CONIN$",  "r", stdin);
-    freopen_s(&fp_out, "CONOUT$", "w", stdout);
-    freopen_s(&fp_err, "CONOUT$", "w", stderr);
-    {
-        HANDLE hInput = GetStdHandle(STD_INPUT_HANDLE);
-        if (hInput == INVALID_HANDLE_VALUE) {
+    char srcfn[_MAX_PATH], buf[256];
+    char* srcdata = NULL;
+    GetPrivateProfileString("beckpy", "Console", "", buf, sizeof(buf), szIni);
+    if (strtoul(buf, NULL, 10) == 1) {
+        strncpy(srcfn, bka.GetDataFolder(), sizeof(srcfn) - 1);
+        strncat(srcfn, "PlugIns\\beckpy\\openidleconsole.py", sizeof(srcfn) - strlen(srcfn) - 1);
+        srcdata = read_file_to_string(srcfn);
+        if (!srcdata) {
+            MessageBox(0, "Failed to read openidleconsole.py", "beckpy", MB_ICONEXCLAMATION | MB_OK);
             return 1;
         }
-        DWORD prevMode = 0;
-        if (GetConsoleMode(hInput, &prevMode)) {
-            // ENABLE_QUICK_EDIT_MODE ÇâèúÇµÅAê›íËïœçXÇ…ïKóvÇ» ENABLE_EXTENDED_FLAGS ÇóßÇƒÇÈ
-            DWORD newMode = (prevMode & ~(ENABLE_QUICK_EDIT_MODE | ENABLE_MOUSE_INPUT)) | ENABLE_EXTENDED_FLAGS | 0x0004;
-            SetConsoleMode(hInput, newMode);
+        PyGILState_STATE gstate = PyGILState_Ensure();
+        PyObject* code = Py_CompileString(srcdata, srcfn, Py_file_input);
+        if (code == NULL) {
+            PyErr_MessageBox();
+        } else {
+            PyObject* main_module = PyImport_AddModule("__main__");
+            PyObject* global_dict = PyModule_GetDict(main_module);
+            PyObject* result = PyEval_EvalCode(code, global_dict, global_dict);
+            if (result == NULL) {
+                PyErr_MessageBox();
+            } else {
+                Py_XDECREF(result);
+            }
+            Py_DECREF(code);
         }
-        HANDLE hOutput = GetStdHandle(STD_OUTPUT_HANDLE);
-        GetConsoleMode(hOutput, &prevMode);
-        SetConsoleMode(hOutput, prevMode | 0x0004);
+        PyGILState_Release(gstate);
+    } else {
+        if (!AllocConsole()) {
+            MessageBox(0, "Failed to AllocConsole()", "beckpy", MB_ICONEXCLAMATION | MB_OK);
+            return 1;
+        }
+        strncpy(srcfn, bka.GetDataFolder(), sizeof(srcfn) - 1);
+        strncat(srcfn, "PlugIns\\beckpy\\openconsole.py", sizeof(srcfn) - strlen(srcfn) - 1);
+        srcdata = read_file_to_string(srcfn);
+        if (!srcdata) {
+            MessageBox(0, "Failed to read openconsole.py", "beckpy", MB_ICONEXCLAMATION | MB_OK);
+            return 1;
+        }
+        hwndcon = GetConsoleWindow();
+        if (hwndcon) {
+            HMENU hMenu = GetSystemMenu(hwndcon, FALSE);
+            if (hMenu) {
+                DeleteMenu(hMenu, SC_CLOSE, MF_BYCOMMAND);
+            }
+        }
+        {
+            char tmp[256];
+            snprintf(tmp, sizeof(tmp), "beckpy ver.%s", BECKPY_VERSION);
+            SetConsoleTitle(tmp);
+        }
+        SetConsoleCtrlHandler(console_ctrl_handler, TRUE);
+        PyGILState_STATE gstate = PyGILState_Ensure();
+        g_console_tid = PyThread_get_thread_ident();
+        FILE *fp_in, *fp_out, *fp_err;
+        freopen_s(&fp_in,  "CONIN$",  "r", stdin);
+        freopen_s(&fp_out, "CONOUT$", "w", stdout);
+        freopen_s(&fp_err, "CONOUT$", "w", stderr);
+        {
+            HANDLE hInput = GetStdHandle(STD_INPUT_HANDLE);
+            if (hInput == INVALID_HANDLE_VALUE) {
+                return 1;
+            }
+            DWORD prevMode = 0;
+            if (GetConsoleMode(hInput, &prevMode)) {
+                // ENABLE_QUICK_EDIT_MODE „ÇíËß£Èô§„Åó„ÄÅË®≠ÂÆöÂ§âÊõ¥„Å´ÂøÖË¶Å„Å™ ENABLE_EXTENDED_FLAGS „ÇíÁ´ã„Å¶„Çã
+                DWORD newMode = (prevMode & ~(ENABLE_QUICK_EDIT_MODE | ENABLE_MOUSE_INPUT)) | ENABLE_EXTENDED_FLAGS | 0x0004;
+                SetConsoleMode(hInput, newMode);
+            }
+            HANDLE hOutput = GetStdHandle(STD_OUTPUT_HANDLE);
+            GetConsoleMode(hOutput, &prevMode);
+            SetConsoleMode(hOutput, prevMode | 0x0004);
+        }
+        PyObject* code = Py_CompileString(srcdata, srcfn, Py_file_input);
+        free(srcdata);
+        if (code == NULL) {
+            PyErr_MessageBox();
+        } else {
+            PyObject* main_module = PyImport_AddModule("__main__");
+            PyObject* global_dict = PyModule_GetDict(main_module);
+            PyObject* result = PyEval_EvalCode(code, global_dict, global_dict);
+            if (result == NULL) {
+                PyErr_MessageBox();
+            } else {
+                Py_XDECREF(result);
+            }
+            Py_DECREF(code);
+        }
+        freopen_s(&fp_in,  "NUL", "r", stdin);
+        freopen_s(&fp_out, "NUL", "w", stdout);
+        freopen_s(&fp_err, "NUL", "w", stderr);
+        PyGILState_Release(gstate);
+        SetConsoleCtrlHandler(console_ctrl_handler, FALSE);
+        FreeConsole();
     }
-    PyObject* code = Py_CompileString(srcdata, srcfn, Py_file_input);
-    free(srcdata);
-    if (code != NULL) {
-        PyObject* main_module = PyImport_AddModule("__main__");
-        PyObject* global_dict = PyModule_GetDict(main_module);
-        PyObject* result = PyEval_EvalCode(code, global_dict, global_dict);
-        Py_XDECREF(result);
-        Py_DECREF(code);
-    }
-    freopen_s(&fp_in,  "NUL", "r", stdin);
-    freopen_s(&fp_out, "NUL", "w", stdout);
-    freopen_s(&fp_err, "NUL", "w", stderr);
-    PyGILState_Release(gstate);
-    SetConsoleCtrlHandler(console_ctrl_handler, FALSE);
-    FreeConsole();
     return 0;
 }
 

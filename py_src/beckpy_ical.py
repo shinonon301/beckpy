@@ -95,7 +95,7 @@ else:
     
     def ical(mail: Becky.Mail):
         # 添付ファイル付きでサイズが10MB以下のもののみ
-        if (mail.status & bka.MESSAGE_ATTACHMENT != 0) and (mail.size < 10e6):
+        if (Becky.MailStatus.ATTACHMENT in mail.status) and (mail.size < 10e6):
             # emailとしてメールを取り込む
             msg = mail.email
             # メールの全パートをチェック

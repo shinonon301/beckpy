@@ -45,6 +45,9 @@ const char * const becky_callbacks[BKCB_COUNT] = {
     "BKC_OnFolderChanged"
 };
 
+extern bool SendEOFToInteractiveConsole();
+extern void ProcessMessages();
+
 #ifdef __cplusplus
 extern "C"{
 #endif
@@ -62,9 +65,9 @@ int WINAPI BKC_OnStart()
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (g_startup_list && PyList_Check(g_startup_list)) {
         for (Py_ssize_t i = 0; i < PyList_Size(g_startup_list); i++) {
-            PyObject* entry = PyList_GetItem(g_startup_list, i); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_module = PyTuple_GetItem(entry, 0); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_dict = PyTuple_GetItem(entry, 3); // ŽØ‚è‚½ŽQÆ
+            PyObject* entry = PyList_GetItem(g_startup_list, i); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_module = PyTuple_GetItem(entry, 0); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_dict = PyTuple_GetItem(entry, 3); // å€Ÿã‚ŠãŸå‚ç…§
             PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnStart]);
             if(func && PyCallable_Check(func)) {
                 PyObject *pValue = PyObject_CallObject(func, NULL);
@@ -88,9 +91,9 @@ int WINAPI BKC_OnExit()
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (g_startup_list && PyList_Check(g_startup_list)) {
         for (Py_ssize_t i = 0; i < PyList_Size(g_startup_list); i++) {
-            PyObject* entry = PyList_GetItem(g_startup_list, i); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_module = PyTuple_GetItem(entry, 0); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_dict = PyTuple_GetItem(entry, 3); // ŽØ‚è‚½ŽQÆ
+            PyObject* entry = PyList_GetItem(g_startup_list, i); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_module = PyTuple_GetItem(entry, 0); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_dict = PyTuple_GetItem(entry, 3); // å€Ÿã‚ŠãŸå‚ç…§
             PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnExit]);
             if(func && PyCallable_Check(func)) {
                 PyObject *pValue = PyObject_CallObject(func, NULL);
@@ -99,13 +102,20 @@ int WINAPI BKC_OnExit()
                 } else {
                     PyErr_Clear();
                 }
+                {
+                    PyThreadState *_save = PyEval_SaveThread();
+                    ProcessMessages();
+                    PyEval_RestoreThread(_save);
+                }
             }
         }
     }
     Py_DECREF(g_startup_list);
     PyGILState_Release(gstate);
-    
+    ProcessMessages();
     if (thCon) {
+        SendEOFToInteractiveConsole();
+        ProcessMessages();
         if (WaitForSingleObject(thCon, 0) != WAIT_OBJECT_0) {
             TerminateThread(thCon, 0);
         }
@@ -135,8 +145,10 @@ int WINAPI BKC_OnMenuInit(HWND hWnd, HMENU hMenu, int nType)
             UINT nID = bka.RegisterCommand("beckpyConsole", nType, ConsoleProc);
             //UINT nID2 = bka.RegisterCommand("beckpyRestart", nType, ReloadModuleProc);
             if (!bka.GetUILanguage || tolower(bka.GetUILanguage()[0]) == 'j') {
-                AppendMenu(hBeckpyMenu, MF_STRING, nID, "ƒRƒ“ƒ\[ƒ‹ƒEƒBƒ“ƒhƒE‚ðŠJ‚­");
-                //AppendMenu(hBeckpyMenu, MF_STRING, nID2, "StartupƒXƒNƒŠƒvƒg‚ðÄ“Ç‚Ýž‚Ý");
+                LPSTR sjis = bka.UTF_8("ã‚³ãƒ³ã‚½ãƒ¼ãƒ«ã‚¦ã‚£ãƒ³ãƒ‰ã‚¦ã‚’é–‹ã", FALSE);
+                AppendMenu(hBeckpyMenu, MF_STRING, nID, sjis);
+                bka.Free(sjis);
+                //AppendMenu(hBeckpyMenu, MF_STRING, nID2, "Startupã‚¹ã‚¯ãƒªãƒ—ãƒˆã‚’å†èª­ã¿è¾¼ã¿");
             } else {
                 AppendMenu(hBeckpyMenu, MF_STRING, nID, "Open Python Console");
                 //AppendMenu(hBeckpyMenu, MF_STRING, nID2, "Reload Startup");
@@ -160,9 +172,9 @@ int WINAPI BKC_OnMenuInit(HWND hWnd, HMENU hMenu, int nType)
             PyGILState_STATE gstate = PyGILState_Ensure();
             if (g_startup_list && PyList_Check(g_startup_list)) {
                 for (Py_ssize_t i = 0; i < PyList_Size(g_startup_list); i++) {
-                    PyObject* entry = PyList_GetItem(g_startup_list, i); // ŽØ‚è‚½ŽQÆ
-                    PyObject* item_module = PyTuple_GetItem(entry, 0); // ŽØ‚è‚½ŽQÆ
-                    PyObject* item_dict = PyTuple_GetItem(entry, 3); // ŽØ‚è‚½ŽQÆ
+                    PyObject* entry = PyList_GetItem(g_startup_list, i); // å€Ÿã‚ŠãŸå‚ç…§
+                    PyObject* item_module = PyTuple_GetItem(entry, 0); // å€Ÿã‚ŠãŸå‚ç…§
+                    PyObject* item_dict = PyTuple_GetItem(entry, 3); // å€Ÿã‚ŠãŸå‚ç…§
                     PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnMenuInit]);
                     if(func && PyCallable_Check(func)) {
                         PyObject *pArgs = PyTuple_Pack(3,
@@ -197,9 +209,9 @@ int WINAPI BKC_OnOpenFolder(LPCTSTR lpFolderID)
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (g_startup_list && PyList_Check(g_startup_list)) {
         for (Py_ssize_t i = 0; i < PyList_Size(g_startup_list); i++) {
-            PyObject* entry = PyList_GetItem(g_startup_list, i); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_module = PyTuple_GetItem(entry, 0); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_dict = PyTuple_GetItem(entry, 3); // ŽØ‚è‚½ŽQÆ
+            PyObject* entry = PyList_GetItem(g_startup_list, i); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_module = PyTuple_GetItem(entry, 0); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_dict = PyTuple_GetItem(entry, 3); // å€Ÿã‚ŠãŸå‚ç…§
             PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnOpenFolder]);
             if(func && PyCallable_Check(func)) {
                 PyObject *pArgs = PyTuple_Pack(1, PyUnicode_Decode(lpFolderID ? lpFolderID : "", lpFolderID ? strlen(lpFolderID) : 0, "cp932", "ignore"));
@@ -225,9 +237,9 @@ int WINAPI BKC_OnOpenMail(LPCTSTR lpMailID)
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (g_startup_list && PyList_Check(g_startup_list)) {
         for (Py_ssize_t i = 0; i < PyList_Size(g_startup_list); i++) {
-            PyObject* entry = PyList_GetItem(g_startup_list, i); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_module = PyTuple_GetItem(entry, 0); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_dict = PyTuple_GetItem(entry, 3); // ŽØ‚è‚½ŽQÆ
+            PyObject* entry = PyList_GetItem(g_startup_list, i); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_module = PyTuple_GetItem(entry, 0); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_dict = PyTuple_GetItem(entry, 3); // å€Ÿã‚ŠãŸå‚ç…§
             PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnOpenMail]);
             if(func && PyCallable_Check(func)) {
                 PyObject *pArgs = PyTuple_Pack(1, PyUnicode_Decode(lpMailID ? lpMailID : "", lpMailID ? strlen(lpMailID) : 0, "cp932", "ignore"));
@@ -253,9 +265,9 @@ int WINAPI BKC_OnEveryMinute()
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (g_startup_list && PyList_Check(g_startup_list)) {
         for (Py_ssize_t i = 0; i < PyList_Size(g_startup_list); i++) {
-            PyObject* entry = PyList_GetItem(g_startup_list, i); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_module = PyTuple_GetItem(entry, 0); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_dict = PyTuple_GetItem(entry, 3); // ŽØ‚è‚½ŽQÆ
+            PyObject* entry = PyList_GetItem(g_startup_list, i); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_module = PyTuple_GetItem(entry, 0); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_dict = PyTuple_GetItem(entry, 3); // å€Ÿã‚ŠãŸå‚ç…§
             PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnEveryMinute]);
             if(func && PyCallable_Check(func)) {
                 PyObject *pValue = PyObject_CallObject(func, NULL);
@@ -279,9 +291,9 @@ int WINAPI BKC_OnOpenCompose(HWND hWnd, int nMode/* See COMPOSE_MODE_* in BeckyA
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (g_startup_list && PyList_Check(g_startup_list)) {
         for (Py_ssize_t i = 0; i < PyList_Size(g_startup_list); i++) {
-            PyObject* entry = PyList_GetItem(g_startup_list, i); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_module = PyTuple_GetItem(entry, 0); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_dict = PyTuple_GetItem(entry, 3); // ŽØ‚è‚½ŽQÆ
+            PyObject* entry = PyList_GetItem(g_startup_list, i); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_module = PyTuple_GetItem(entry, 0); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_dict = PyTuple_GetItem(entry, 3); // å€Ÿã‚ŠãŸå‚ç…§
             PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnOpenCompose]);
             if(func && PyCallable_Check(func)) {
                 PyObject *pArgs = PyTuple_Pack(2,
@@ -310,9 +322,9 @@ int WINAPI BKC_OnOutgoing(HWND hWnd, int nMode/* 0:SaveToOutbox, 1:SaveToDraft, 
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (g_startup_list && PyList_Check(g_startup_list)) {
         for (Py_ssize_t i = 0; i < PyList_Size(g_startup_list); i++) {
-            PyObject* entry = PyList_GetItem(g_startup_list, i); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_module = PyTuple_GetItem(entry, 0); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_dict = PyTuple_GetItem(entry, 3); // ŽØ‚è‚½ŽQÆ
+            PyObject* entry = PyList_GetItem(g_startup_list, i); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_module = PyTuple_GetItem(entry, 0); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_dict = PyTuple_GetItem(entry, 3); // å€Ÿã‚ŠãŸå‚ç…§
             PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnOutgoing]);
             if(func && PyCallable_Check(func)) {
                 PyObject *pArgs = PyTuple_Pack(2,
@@ -355,9 +367,9 @@ int WINAPI BKC_OnKeyDispatch(HWND hWnd, int nKey/* virtual key code */, int nShi
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (g_startup_list && PyList_Check(g_startup_list)) {
         for (Py_ssize_t i = 0; i < PyList_Size(g_startup_list); i++) {
-            PyObject* entry = PyList_GetItem(g_startup_list, i); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_module = PyTuple_GetItem(entry, 0); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_dict = PyTuple_GetItem(entry, 3); // ŽØ‚è‚½ŽQÆ
+            PyObject* entry = PyList_GetItem(g_startup_list, i); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_module = PyTuple_GetItem(entry, 0); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_dict = PyTuple_GetItem(entry, 3); // å€Ÿã‚ŠãŸå‚ç…§
             PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnKeyDispatch]);
             if(func && PyCallable_Check(func)) {
                 PyObject *pArgs = PyTuple_Pack(3,
@@ -392,9 +404,9 @@ int WINAPI BKC_OnRetrieve(LPCTSTR lpMessage/* Message source*/, LPCTSTR lpMailID
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (g_startup_list && PyList_Check(g_startup_list)) {
         for (Py_ssize_t i = 0; i < PyList_Size(g_startup_list); i++) {
-            PyObject* entry = PyList_GetItem(g_startup_list, i); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_module = PyTuple_GetItem(entry, 0); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_dict = PyTuple_GetItem(entry, 3); // ŽØ‚è‚½ŽQÆ
+            PyObject* entry = PyList_GetItem(g_startup_list, i); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_module = PyTuple_GetItem(entry, 0); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_dict = PyTuple_GetItem(entry, 3); // å€Ÿã‚ŠãŸå‚ç…§
             PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnRetrieve]);
             if(func && PyCallable_Check(func)) {
                 PyObject *pArgs = PyTuple_Pack(2,
@@ -432,9 +444,9 @@ int WINAPI BKC_OnSend(LPCTSTR lpMessage/* Message source */)
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (g_startup_list && PyList_Check(g_startup_list)) {
         for (Py_ssize_t i = 0; i < PyList_Size(g_startup_list); i++) {
-            PyObject* entry = PyList_GetItem(g_startup_list, i); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_module = PyTuple_GetItem(entry, 0); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_dict = PyTuple_GetItem(entry, 3); // ŽØ‚è‚½ŽQÆ
+            PyObject* entry = PyList_GetItem(g_startup_list, i); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_module = PyTuple_GetItem(entry, 0); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_dict = PyTuple_GetItem(entry, 3); // å€Ÿã‚ŠãŸå‚ç…§
             PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnSend]);
             if(func && PyCallable_Check(func)) {
                 PyObject *pArgs = PyTuple_Pack(1,
@@ -468,9 +480,9 @@ int WINAPI BKC_OnFinishRetrieve(int nNumber/* Number of messages*/)
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (g_startup_list && PyList_Check(g_startup_list)) {
         for (Py_ssize_t i = 0; i < PyList_Size(g_startup_list); i++) {
-            PyObject* entry = PyList_GetItem(g_startup_list, i); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_module = PyTuple_GetItem(entry, 0); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_dict = PyTuple_GetItem(entry, 3); // ŽØ‚è‚½ŽQÆ
+            PyObject* entry = PyList_GetItem(g_startup_list, i); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_module = PyTuple_GetItem(entry, 0); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_dict = PyTuple_GetItem(entry, 3); // å€Ÿã‚ŠãŸå‚ç…§
             PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnFinishRetrieve]);
             if(func && PyCallable_Check(func)) {
                 PyObject *pArgs = PyTuple_Pack(1,
@@ -547,9 +559,9 @@ int WINAPI BKC_OnDragDrop(LPCSTR lpTgt, LPCSTR lpSrc, int nCount, int dropEffect
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (g_startup_list && PyList_Check(g_startup_list)) {
         for (Py_ssize_t i = 0; i < PyList_Size(g_startup_list); i++) {
-            PyObject* entry = PyList_GetItem(g_startup_list, i); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_module = PyTuple_GetItem(entry, 0); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_dict = PyTuple_GetItem(entry, 3); // ŽØ‚è‚½ŽQÆ
+            PyObject* entry = PyList_GetItem(g_startup_list, i); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_module = PyTuple_GetItem(entry, 0); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_dict = PyTuple_GetItem(entry, 3); // å€Ÿã‚ŠãŸå‚ç…§
             PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnDragDrop]);
             if(func && PyCallable_Check(func)) {
                 PyObject *pArgs = PyTuple_Pack(4,
@@ -632,9 +644,9 @@ int WINAPI BKC_OnBeforeFilter2(LPCSTR lpMessage, LPCSTR lpMailBox, int* lpnActio
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (g_startup_list && PyList_Check(g_startup_list)) {
         for (Py_ssize_t i = 0; i < PyList_Size(g_startup_list); i++) {
-            PyObject* entry = PyList_GetItem(g_startup_list, i); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_module = PyTuple_GetItem(entry, 0); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_dict = PyTuple_GetItem(entry, 3); // ŽØ‚è‚½ŽQÆ
+            PyObject* entry = PyList_GetItem(g_startup_list, i); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_module = PyTuple_GetItem(entry, 0); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_dict = PyTuple_GetItem(entry, 3); // å€Ÿã‚ŠãŸå‚ç…§
             PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnBeforeFilter2]);
             if(func && PyCallable_Check(func)) {
                 PyObject *pArgs = PyTuple_Pack(2,
@@ -674,42 +686,42 @@ int WINAPI BKC_OnBeforeFilter2(LPCSTR lpMessage, LPCSTR lpMailBox, int* lpnActio
 int WINAPI BKC_OnFolderChanged(int nEvent, LPCSTR lpFolderID, LPCSTR lpOldID)
 {
     /*
-    nEvent:     ‰½‚ª•Ï‚í‚Á‚½‚©i‚±‚Ì–¼‘O‚Í BeckyApi.h ‚É‚Í’è‹`‚³‚ê‚Ä
-                ‚¢‚Ü‚¹‚ñBŽg‚¤‚Æ‚«‚ÍŽ©•ª‚Å’è‹`‚µ‚Ä‚­‚¾‚³‚¢j
-        0 (BKC_FOLDER_CONTENTS):  ƒtƒHƒ‹ƒ_[‚Ì’†g‚ª•Ï‚í‚Á‚½iƒ[ƒ‹‚Ì
-                                  ’Ç‰ÁEíœEˆÚ“®Aó‘Ô‚Ì•Ï‰»‚È‚ÇjB
-                                  ‰½‚ª•Ï‚í‚Á‚½‚©‚Í’m‚ç‚¹‚Ü‚¹‚ñB
-                                  BKA_GetMailListW ‚Å’²‚×‚Ä‚­‚¾‚³‚¢B
-        1 (BKC_FOLDER_CREATED):   ƒtƒHƒ‹ƒ_[‚ðì‚Á‚½iƒRƒs[‚µ‚½jB
-                                  V‚µ‚¢ƒtƒHƒ‹ƒ_[‚Í‰¼‚Ì–¼‘O‚Åì‚ç‚êA
-                                  —˜—pŽÒ‚ª–¼‘O‚ð“ü—Í‚·‚é‚Æ
-                                  BKC_FOLDER_RENAMED ‚ª‘±‚«‚Ü‚·B
-        2 (BKC_FOLDER_RENAMED):   ƒtƒHƒ‹ƒ_[‚Ì–¼‘O‚ð•Ï‚¦‚½A‚Ü‚½‚ÍˆÚ“®
-                                  ‚µ‚½i‚²‚Ý” ‚Ö‚ÌˆÚ“®‚ðŠÜ‚ÞjB
-        3 (BKC_FOLDER_DELETED):   ƒtƒHƒ‹ƒ_[‚ðíœ‚µ‚½B
-    lpFolderID: ƒtƒHƒ‹ƒ_[‚Ì IDBBKC_FOLDER_DELETED ‚Ì‚Æ‚«‚ÍAíœ‚·‚é
-                ‘O‚Ì ID ‚Å‚·B
-    lpOldID:    BKC_FOLDER_RENAMED ‚Ì‚Æ‚«‚ÍA‘O‚Ì IDB‚Ù‚©‚Ì‚Æ‚«‚Í NULLB
+    nEvent:     ä½•ãŒå¤‰ã‚ã£ãŸã‹ï¼ˆã“ã®åå‰ã¯ BeckyApi.h ã«ã¯å®šç¾©ã•ã‚Œã¦
+                ã„ã¾ã›ã‚“ã€‚ä½¿ã†ã¨ãã¯è‡ªåˆ†ã§å®šç¾©ã—ã¦ãã ã•ã„ï¼‰
+        0 (BKC_FOLDER_CONTENTS):  ãƒ•ã‚©ãƒ«ãƒ€ãƒ¼ã®ä¸­èº«ãŒå¤‰ã‚ã£ãŸï¼ˆãƒ¡ãƒ¼ãƒ«ã®
+                                  è¿½åŠ ãƒ»å‰Šé™¤ãƒ»ç§»å‹•ã€çŠ¶æ…‹ã®å¤‰åŒ–ãªã©ï¼‰ã€‚
+                                  ä½•ãŒå¤‰ã‚ã£ãŸã‹ã¯çŸ¥ã‚‰ã›ã¾ã›ã‚“ã€‚
+                                  BKA_GetMailListW ã§èª¿ã¹ã¦ãã ã•ã„ã€‚
+        1 (BKC_FOLDER_CREATED):   ãƒ•ã‚©ãƒ«ãƒ€ãƒ¼ã‚’ä½œã£ãŸï¼ˆã‚³ãƒ”ãƒ¼ã—ãŸï¼‰ã€‚
+                                  æ–°ã—ã„ãƒ•ã‚©ãƒ«ãƒ€ãƒ¼ã¯ä»®ã®åå‰ã§ä½œã‚‰ã‚Œã€
+                                  åˆ©ç”¨è€…ãŒåå‰ã‚’å…¥åŠ›ã™ã‚‹ã¨
+                                  BKC_FOLDER_RENAMED ãŒç¶šãã¾ã™ã€‚
+        2 (BKC_FOLDER_RENAMED):   ãƒ•ã‚©ãƒ«ãƒ€ãƒ¼ã®åå‰ã‚’å¤‰ãˆãŸã€ã¾ãŸã¯ç§»å‹•
+                                  ã—ãŸï¼ˆã”ã¿ç®±ã¸ã®ç§»å‹•ã‚’å«ã‚€ï¼‰ã€‚
+        3 (BKC_FOLDER_DELETED):   ãƒ•ã‚©ãƒ«ãƒ€ãƒ¼ã‚’å‰Šé™¤ã—ãŸã€‚
+    lpFolderID: ãƒ•ã‚©ãƒ«ãƒ€ãƒ¼ã® IDã€‚BKC_FOLDER_DELETED ã®ã¨ãã¯ã€å‰Šé™¤ã™ã‚‹
+                å‰ã® ID ã§ã™ã€‚
+    lpOldID:    BKC_FOLDER_RENAMED ã®ã¨ãã¯ã€å‰ã® IDã€‚ã»ã‹ã®ã¨ãã¯ NULLã€‚
 
-    Becky! ‚Í•Ï‰»‚ð 1 •b‚Ù‚Ç‚½‚ß‚Ä‚©‚çA•Ï‰»‚²‚Æ‚É 1 ‰ñ‚¸‚Â‚±‚ÌŠÖ”‚ð
-    ŒÄ‚Ñ‚Ü‚·B“¯‚¶ƒtƒHƒ‹ƒ_[‚Ì’†g‚Ì•Ï‰»‚Í 1 ‰ñ‚É‚Ü‚Æ‚ß‚Ü‚·B
-    ƒtƒHƒ‹ƒ_[‚Ì–¼‘O‚ð•Ï‚¦‚½‚èˆÚ“®‚µ‚½‚è‚·‚é‚ÆA‚»‚Ì‰º‚ÌƒtƒHƒ‹ƒ_[‚Ì
-    ID ‚à•Ï‚í‚è‚Ü‚·‚ªAŒÄ‚Î‚ê‚é‚Ì‚Í‚»‚ÌƒtƒHƒ‹ƒ_[‚Ì•ª‚¾‚¯‚Å‚·B
-    IMAP ‚ÌƒtƒHƒ‹ƒ_[‚ðì‚Á‚½E–¼‘O‚ð•Ï‚¦‚½Eíœ‚µ‚½‚Æ‚«‚ÍŒÄ‚Î‚ê‚Ü‚¹‚ñB
-    ’†g‚Ì•Ï‰»‚Í’m‚ç‚¹‚Ü‚·B
-    ‚±‚ÌŠÖ”‚Ì’†‚Åƒvƒ‰ƒOƒCƒ“‚ª•Ï‚¦‚½‚à‚Ì‚ÍAŽŸ‚Ì‰ñ‚É’m‚ç‚¹‚Ü‚·B
-    Becky! ‚ªƒtƒHƒ‹ƒ_[‚Ìƒtƒ@ƒCƒ‹iuFolder.idxv‚È‚Çj‚ð‘‚­‚Ì‚ÍA
-    •Ï‰»‚æ‚èŒã‚Ì‚±‚Æ‚ª‚ ‚è‚Ü‚·i—˜—pŽÒ‚ªƒtƒHƒ‹ƒ_[‚ðˆÚ‚Á‚½‚Æ‚«‚È‚ÇjB
-    ‘‚¢‚½‚Æ‚«‚É‚à BKC_FOLDER_CONTENTS ‚ð’m‚ç‚¹‚é‚Ì‚ÅA‚±‚ê‚ç‚Ì
-    ƒtƒ@ƒCƒ‹‚ð’¼Ú“Ç‚Þƒvƒ‰ƒOƒCƒ“‚ÍA‚»‚ÌƒtƒHƒ‹ƒ_[‚ÌÅŒã‚Ì’Ê’m‚ÌŒã‚Å
-    i”•b‘Ò‚Á‚Ä‚©‚çA‚È‚Çj“Ç‚ñ‚Å‚­‚¾‚³‚¢B
+    Becky! ã¯å¤‰åŒ–ã‚’ 1 ç§’ã»ã©ãŸã‚ã¦ã‹ã‚‰ã€å¤‰åŒ–ã”ã¨ã« 1 å›žãšã¤ã“ã®é–¢æ•°ã‚’
+    å‘¼ã³ã¾ã™ã€‚åŒã˜ãƒ•ã‚©ãƒ«ãƒ€ãƒ¼ã®ä¸­èº«ã®å¤‰åŒ–ã¯ 1 å›žã«ã¾ã¨ã‚ã¾ã™ã€‚
+    ãƒ•ã‚©ãƒ«ãƒ€ãƒ¼ã®åå‰ã‚’å¤‰ãˆãŸã‚Šç§»å‹•ã—ãŸã‚Šã™ã‚‹ã¨ã€ãã®ä¸‹ã®ãƒ•ã‚©ãƒ«ãƒ€ãƒ¼ã®
+    ID ã‚‚å¤‰ã‚ã‚Šã¾ã™ãŒã€å‘¼ã°ã‚Œã‚‹ã®ã¯ãã®ãƒ•ã‚©ãƒ«ãƒ€ãƒ¼ã®åˆ†ã ã‘ã§ã™ã€‚
+    IMAP ã®ãƒ•ã‚©ãƒ«ãƒ€ãƒ¼ã‚’ä½œã£ãŸãƒ»åå‰ã‚’å¤‰ãˆãŸãƒ»å‰Šé™¤ã—ãŸã¨ãã¯å‘¼ã°ã‚Œã¾ã›ã‚“ã€‚
+    ä¸­èº«ã®å¤‰åŒ–ã¯çŸ¥ã‚‰ã›ã¾ã™ã€‚
+    ã“ã®é–¢æ•°ã®ä¸­ã§ãƒ—ãƒ©ã‚°ã‚¤ãƒ³ãŒå¤‰ãˆãŸã‚‚ã®ã¯ã€æ¬¡ã®å›žã«çŸ¥ã‚‰ã›ã¾ã™ã€‚
+    Becky! ãŒãƒ•ã‚©ãƒ«ãƒ€ãƒ¼ã®ãƒ•ã‚¡ã‚¤ãƒ«ï¼ˆã€ŒFolder.idxã€ãªã©ï¼‰ã‚’æ›¸ãã®ã¯ã€
+    å¤‰åŒ–ã‚ˆã‚Šå¾Œã®ã“ã¨ãŒã‚ã‚Šã¾ã™ï¼ˆåˆ©ç”¨è€…ãŒãƒ•ã‚©ãƒ«ãƒ€ãƒ¼ã‚’ç§»ã£ãŸã¨ããªã©ï¼‰ã€‚
+    æ›¸ã„ãŸã¨ãã«ã‚‚ BKC_FOLDER_CONTENTS ã‚’çŸ¥ã‚‰ã›ã‚‹ã®ã§ã€ã“ã‚Œã‚‰ã®
+    ãƒ•ã‚¡ã‚¤ãƒ«ã‚’ç›´æŽ¥èª­ã‚€ãƒ—ãƒ©ã‚°ã‚¤ãƒ³ã¯ã€ãã®ãƒ•ã‚©ãƒ«ãƒ€ãƒ¼ã®æœ€å¾Œã®é€šçŸ¥ã®å¾Œã§
+    ï¼ˆæ•°ç§’å¾…ã£ã¦ã‹ã‚‰ã€ãªã©ï¼‰èª­ã‚“ã§ãã ã•ã„ã€‚
     */
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (g_startup_list && PyList_Check(g_startup_list)) {
         for (Py_ssize_t i = 0; i < PyList_Size(g_startup_list); i++) {
-            PyObject* entry = PyList_GetItem(g_startup_list, i); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_module = PyTuple_GetItem(entry, 0); // ŽØ‚è‚½ŽQÆ
-            PyObject* item_dict = PyTuple_GetItem(entry, 3); // ŽØ‚è‚½ŽQÆ
+            PyObject* entry = PyList_GetItem(g_startup_list, i); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_module = PyTuple_GetItem(entry, 0); // å€Ÿã‚ŠãŸå‚ç…§
+            PyObject* item_dict = PyTuple_GetItem(entry, 3); // å€Ÿã‚ŠãŸå‚ç…§
             PyObject* func = PyDict_GetItemString(item_dict, becky_callbacks[BKCB_OnFolderChanged]);
             if(func && PyCallable_Check(func)) {
                 PyObject *pArgs = PyTuple_Pack(3,
@@ -727,7 +739,7 @@ int WINAPI BKC_OnFolderChanged(int nEvent, LPCSTR lpFolderID, LPCSTR lpOldID)
         }
     }
     PyGILState_Release(gstate);
-    // í‚É 0 ‚ð•Ô‚µ‚Ä‚­‚¾‚³‚¢B
+    // å¸¸ã« 0 ã‚’è¿”ã—ã¦ãã ã•ã„ã€‚
     return 0;
 }
 
@@ -735,7 +747,7 @@ void WINAPI CmdCallback(HWND hWnd, LPARAM lParam)
 {
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (g_callback_list) {
-        // ŽÀs’†‚Ì—v‘fíœ‚É”õ‚¦‚ÄƒXƒiƒbƒvƒVƒ‡ƒbƒg‚ðì¬
+        // å®Ÿè¡Œä¸­ã®è¦ç´ å‰Šé™¤ã«å‚™ãˆã¦ã‚¹ãƒŠãƒƒãƒ—ã‚·ãƒ§ãƒƒãƒˆã‚’ä½œæˆ
         PyObject* snapshot = PySequence_List(g_callback_list);
         if (snapshot) {
             Py_ssize_t len = PyList_Size(snapshot);
@@ -755,7 +767,7 @@ void WINAPI CmdCallback(HWND hWnd, LPARAM lParam)
                     if (rc < 0) {
                         PyErr_MessageBox();
                     } else if (rc == 0) {
-                        // Šù‚É”jŠüÏ‚Ý‚È‚Ì‚ÅŽŸ
+                        // æ—¢ã«ç ´æ£„æ¸ˆã¿ãªã®ã§æ¬¡
                         continue;
                     } else {
                         PyObject* args = Py_BuildValue("(ii)", hWnd, lParam);
@@ -785,7 +797,7 @@ UINT WINAPI UICallback(HWND hWnd, LPARAM lParam)
     UINT result = 0;
     PyGILState_STATE gstate = PyGILState_Ensure();
     if (g_uicallback_list) {
-        // ŽÀs’†‚Ì—v‘fíœ‚É”õ‚¦‚ÄƒXƒiƒbƒvƒVƒ‡ƒbƒg‚ðì¬
+        // å®Ÿè¡Œä¸­ã®è¦ç´ å‰Šé™¤ã«å‚™ãˆã¦ã‚¹ãƒŠãƒƒãƒ—ã‚·ãƒ§ãƒƒãƒˆã‚’ä½œæˆ
         PyObject* snapshot = PySequence_List(g_uicallback_list);
         if (snapshot) {
             Py_ssize_t len = PyList_Size(snapshot);
@@ -800,7 +812,7 @@ UINT WINAPI UICallback(HWND hWnd, LPARAM lParam)
                     if (rc < 0) {
                         PyErr_MessageBox();
                     } else if (rc == 0) {
-                        // Šù‚É”jŠüÏ‚Ý‚È‚Ì‚ÅŽŸ
+                        // æ—¢ã«ç ´æ£„æ¸ˆã¿ãªã®ã§æ¬¡
                         continue;
                     } else {
                         PyObject* args = Py_BuildValue("(ii)", hWnd, lParam);
