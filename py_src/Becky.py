@@ -7,7 +7,6 @@ import logger
 import os
 import email
 from email import policy
-from dataclasses import dataclass, field, fields
 from enum import IntFlag, auto
 from datetime import datetime
 
@@ -76,6 +75,8 @@ if bka.GetVersion() >= "2.85.01":
                     self._size = bka.GetSize(s)
                 else:
                     raise ValueError(f"Not Mail info ({s})");
+            def __repr__(self):
+                return f"Becky.Mail(id={self.id})"
             @property
             def id(self) -> str:
                 """メールID"""
@@ -159,7 +160,6 @@ if bka.GetVersion() >= "2.85.01":
                 return os.path.normpath(os.path.join(bka.GetDataFolder(), self.id[0:self.id.index("?")]))
 
 
-        @dataclass
         class Folder:
             """Becky Folderオブジェクト"""
             def __new__(cls, s: str):
@@ -204,6 +204,8 @@ if bka.GetVersion() >= "2.85.01":
                     self._unread = int(a[5])
                 else:
                     raise ValueError(f"Not Folder info ({s})");
+            def __repr__(self):
+                return f"Becky.Folder(id={self.id})"
             @property
             def id(self) -> str:
                 """フォルダーID"""
@@ -263,12 +265,13 @@ if bka.GetVersion() >= "2.85.01":
                 return os.path.normpath(os.path.join(bka.GetDataFolder(), self.id))
 
 
-        @dataclass
         class Mailbox(Folder):
             """Becky Mailboxオブジェクト"""
             def __init__(self, s: str):
                 """Becky.Mailbox生成"""
                 super().__init__(s)
+            def __repr__(self):
+                return f"Becky.Mailbox(id={self.id})"
             @property
             def folders(self) -> list[Becky.Folder]:
                 """そのメールボックスのフォルダ一覧を返す"""
@@ -342,6 +345,9 @@ if bka.GetVersion() >= "2.85.01":
                 """Becky.Compose生成"""
                 self.wnd = wnd
                 self._alivecheck()
+            
+            def __repr__(self):
+                return f"Becky.Compose(hwnd={self.wnd},alive={self._isalive()})"
             
             def _isalive(self) -> bool:
                 """そのメール作成ウィンドウが生きているか"""
